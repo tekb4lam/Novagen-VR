@@ -20,13 +20,13 @@ export function buildWorld(scene) {
 
   // ---------- Materiales de edificio ----------
   const tile = pbr('tile', 2.4, { color: new THREE.Color(1.02, 1.04, 1.06), metalness: 0, roughness: 0.7, envMapIntensity: 0.6 }) || new THREE.MeshLambertMaterial({ color: 0xd9dee2 });
-  const plaster = new THREE.MeshLambertMaterial({ color: 0xe9edef });
-  const outWall = new THREE.MeshLambertMaterial({ color: 0xdde3e8 });
+  const plaster = new THREE.MeshLambertMaterial({ color: 0xe9edef }); plaster.name = 'muro';
+  const outWall = new THREE.MeshLambertMaterial({ color: 0xdde3e8 }); outWall.name = 'fachada';
   const pave = pbr('floor', 4, { color: new THREE.Color(1.35, 1.38, 1.4), metalness: 0, envMapIntensity: 0.5 }) || M.concrete;
-  const ceil = new THREE.MeshBasicMaterial({ color: 0xd9dee2 });
+  const ceil = new THREE.MeshBasicMaterial({ color: 0xd9dee2 }); ceil.name = 'plafon';
   const off = (c, f = -1) => new THREE.MeshLambertMaterial({ color: c, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
   const FL = { lab: off(0xcfd8dc), qx: off(0xbfe0da), dc: off(0x9aa3aa), bio: off(0xdfe9e8), soc: off(0x3a4a5a), urgBay: off(0xe7eef2), corrLine: [off(0x2e9d6a, -2), off(0x2563a8, -2), off(0xd04a3a, -2)] };
-  const trim = new THREE.MeshStandardMaterial({ color: 0x6d7f8f, metalness: 0.4, roughness: 0.5 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x6d7f8f, metalness: 0.4, roughness: 0.5 }); trim.name = 'marco';
   const accent = { urg: 0xd64541, enf: 0x2a9d8f, hab: 0x2a9d8f, qx: 0x3f8f6b, hub: 0x7d6ba8, lab: 0x2563a8, bio: 0xf2a900, farm: 0x2e9d6a, dc: 0x37474f, soc: 0x37474f };
 
   // ---------- Exterior: terreno, banquetas, vialidad, estacionamiento ----------
@@ -60,7 +60,7 @@ export function buildWorld(scene) {
 
   // ---------- Muros (con vanos de puerta) ----------
   const doorTrim = (x, z, w, alongX, col) => {
-    const mat = col ? (TRIMS[col] || (TRIMS[col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }))) : trim;
+    const mat = col ? (TRIMS[col] || (TRIMS[col] = Object.assign(new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }), { name: 'marco' }))) : trim;
     if (alongX) { sb.box(w + 0.16, 0.1, T + 0.04, mat, x, DOOR_H + 0.05, z); sb.box(0.08, DOOR_H, T + 0.04, mat, x - w / 2 - 0.04, DOOR_H / 2, z); sb.box(0.08, DOOR_H, T + 0.04, mat, x + w / 2 + 0.04, DOOR_H / 2, z); }
     else { sb.box(T + 0.04, 0.1, w + 0.16, mat, x, DOOR_H + 0.05, z); sb.box(T + 0.04, DOOR_H, 0.08, mat, x, DOOR_H / 2, z - w / 2 - 0.04); sb.box(T + 0.04, DOOR_H, 0.08, mat, x, DOOR_H / 2, z + w / 2 + 0.04); }
   };
@@ -245,8 +245,8 @@ function buildUrgencias(W, sb, root, { wallX, wallZ, e, im }) {
   monitor(sb, root, 46, 0.76, -12.2, Math.PI, officeScreens()[3], 0.52, 0.32);
   chair(sb, 46, 0, -13.1, 0); W.people.push({ outfit: 'nurse', x: 46, z: -13.1, yaw: 0, seated: true });
   // tablero de operación (KPIs) en el muro oeste de Urgencias
-  const kpi = panelAt(root, 1024, 600, 3.4, 14.1, 1.85, -12, Math.PI / 2);
-  frameFor(sb, im.bezel, 14.1, 1.85, -12, Math.PI / 2, 3.4, 2.0);
+  const kpi = panelAt(root, 1024, 600, 3.4, 14.16, 1.85, -12, Math.PI / 2);
+  frameFor(sb, im.bezel, 14.16, 1.85, -12, Math.PI / 2, 3.4, 2.0);
   W.screens.kpi = kpi;
   W.dyn.stretcherPath = [[53, -32.2], [53, -27.5], [55, -23], [58.6, -20.6]];
   W.dyn.ambulance = { road: -46, bayZ: -36.2, x: 53 };
@@ -282,7 +282,7 @@ function buildEnfermeria(W, sb, root, { e, im }) {
 }
 
 // ================= HABITACIONES (x 19..64) =================
-function buildHabitaciones(W, sb, root, { wallX, wallZ, e }) {
+function buildHabitaciones(W, sb, root, { wallX, wallZ, e, plaster }) {
   const { x0, w, n, rowN, corr, rowS } = ROOMS;
   // muros del pasillo interno con puertas
   const doorsN = [], doorsS = [];
@@ -302,13 +302,13 @@ function buildHabitaciones(W, sb, root, { wallX, wallZ, e }) {
     E.ivPole(sb, bx - 0.9, bz + (N ? -0.6 : 0.6), true);
     // baño
     const bz0 = N ? rowN.z1 - 3.2 : rowS.z0, bz1 = N ? rowN.z1 : rowS.z0 + 3.2;
-    sb.box(2.6, CH, 0.12, e.off, rx + w - 1.3, CH / 2, N ? bz0 : bz1); sb.box(0.12, CH, 3.2, e.off, rx + w - 2.6, CH / 2, (bz0 + bz1) / 2);
+    sb.box(2.6, CH, 0.12, plaster, rx + w - 1.3, CH / 2, N ? bz0 : bz1); sb.box(0.12, CH, 3.2, plaster, rx + w - 2.6, CH / 2, (bz0 + bz1) / 2);
     // sillón y buró
     sb.box(0.8, 0.45, 0.8, e.seat, rx + 2.0, 0.225, bz + (N ? 1.2 : -1.2)); sb.box(0.8, 0.5, 0.15, e.seat, rx + 2.0, 0.7, bz + (N ? 0.85 : -0.85));
     sb.box(0.5, 0.75, 0.45, e.wood, bx + 0.95, 0.375, bz + (N ? -0.6 : 0.6));
     // ventana interior (luz) y número de cuarto
     const p = new CanvasPanel(256, 192, 0.42);
-    const my = 1.75, mz = N ? rowN.z0 + 0.12 : rowS.z1 - 0.12;
+    const my = 1.75, mz = N ? rowN.z0 + 0.2 : rowS.z1 - 0.2;
     W.bedside.push({ panel: p, mesh: E.vitalsMount(sb, root, bx + 0.75, my, mz, ry, p.mat), idx: W.bedside.length, zone: 'hab', room: 101 + idx });
     if (occ) W.patients.push({ x: bx, z: bz + (N ? 0.85 : -0.85), yaw: ry, y: 0.72, zone: 'hab', room: 101 + idx, bed: W.bedside.length - 1 });
     const num = makeSign([String(101 + idx)], 0.5, { w: 256, h: 160, bg: '#2a9d8f', sizes: [110] });
@@ -499,8 +499,8 @@ function buildDC(W, sb, root, { wallX, glassX, e, im }) {
   W.dyn.gpuMat = gpuFront;
   for (const [x, z] of W.dyn.ai.gpu) { sb.box(1.07, 2.0, 0.6, body, x, 1.0, z); sb.add(G.plane, gpuFront, x + 0.54, 1.0, z, 0, Math.PI / 2, 0, 0.56, 1.8, 1); }
   sb.cyl(0.8, 0.5, e.dark, -39, 0.25, -8); sb.cyl(0.7, 0.02, emissiveMat(0x38e1ff, 1.5), -39, 0.51, -8);
-  const ia = panelAt(root, 1024, 560, 3.0, -30.1, 1.75, -8, -Math.PI / 2);
-  frameFor(sb, im.bezel, -30.1, 1.75, -8, -Math.PI / 2, 3.0, 1.64);
+  const ia = panelAt(root, 1024, 560, 3.0, -30.16, 1.75, -8, -Math.PI / 2);
+  frameFor(sb, im.bezel, -30.16, 1.75, -8, -Math.PI / 2, 3.0, 1.64);
   W.screens.ia = ia;
   W.nodes.ia = new THREE.Vector3(-39, 1.8, -8);
   W.people.push({ outfit: 'office', x: -33, z: -11.8, yaw: -Math.PI / 2 - 0.5 });
@@ -510,10 +510,10 @@ function buildDC(W, sb, root, { wallX, glassX, e, im }) {
 // ================= SOC Y SALA BMS (x -64..-50) =================
 function buildSOC(W, sb, root, { e, im }) {
   // muro de video (x = -63.8): red, BMS/SCADA y KPIs
-  sb.box(0.15, 2.8, 12.6, im.wallPanel, -63.82, 1.75, -13);
-  const net = panelAt(root, 1024, 640, 3.9, -63.7, 1.8, -17.1, Math.PI / 2);
-  const scada = panelAt(root, 1024, 640, 3.9, -63.7, 1.8, -13, Math.PI / 2);
-  const kpi = panelAt(root, 1024, 640, 3.9, -63.7, 1.8, -8.9, Math.PI / 2);
+  sb.box(0.12, 2.8, 12.6, im.wallPanel, -63.78, 1.75, -13);
+  const net = panelAt(root, 1024, 640, 3.9, -63.71, 1.8, -17.1, Math.PI / 2);
+  const scada = panelAt(root, 1024, 640, 3.9, -63.71, 1.8, -13, Math.PI / 2);
+  const kpi = panelAt(root, 1024, 640, 3.9, -63.71, 1.8, -8.9, Math.PI / 2);
   W.screens.net = net; W.screens.scada = scada; W.screens.kpiSoc = kpi;
   // consolas en dos filas mirando al muro
   const scr = officeScreens();

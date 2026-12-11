@@ -29,7 +29,6 @@ export class Incidents {
   bioTech(p) { if (!this.tech) this.tech = this.spawn('biolab', p.x, p.z, p.yaw, { outfit: 'biosuit', hood: true }); this.tech._mode = 'work'; return this.tech; }
   steamBurst(at) {
     this.explode(at, [[0xffffff, 0.9, 1.4], [0xe8eef0, 0.75, 2.4], [0xc9d3d6, 0.5, 3.2]], 0xe8f4ff);
-    this.ctx.narr?.sfx('vapor');
     this.ctx.audio.crash(at);
     for (let i = 0; i < 14; i++) this.ctx.fx.smoke.emit(_v.set(at.x + (Math.random() - 0.5) * 3, at.y + Math.random() * 1.5, at.z - Math.random() * 2), 0xdfe6ea, 2.6, 8, 0.7);
     this.steaming = at.clone();

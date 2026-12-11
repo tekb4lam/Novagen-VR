@@ -139,13 +139,13 @@ export class HUD {
     ctx.fillStyle = COL.red; ctx.font = `800 28px ${FONT}`; ctx.textAlign = 'left';
     ctx.fillText(`${d.n}. ${d.title}`, 20, y0 + 18, 610);
     // sub tabs
-    [['log', 'Cronología'], ['tech', 'ATT&CK y defensa']].forEach(([id, label], i) => {
+    [['log', 'Cronología'], ['tech', 'Técnicas y defensa']].forEach(([id, label], i) => {
       const x = 20 + i * 180;
       this.btn('sub_' + id, x, y0 + 40, 170, 40, () => { S.ui.sub = id; }, (hov) => {
         const act = (S.ui.sub || 'log') === id;
         ctx.fillStyle = act ? COL.panel2 : hov ? '#16293a' : COL.bg; roundRect(ctx, x, y0 + 40, 170, 40, 8); ctx.fill();
         ctx.strokeStyle = act ? COL.accent : COL.line; ctx.lineWidth = 2; roundRect(ctx, x, y0 + 40, 170, 40, 8); ctx.stroke();
-        ctx.fillStyle = act ? '#fff' : COL.mute; ctx.font = `700 19px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(label, x + 85, y0 + 61);
+        ctx.fillStyle = act ? '#fff' : COL.mute; ctx.font = `700 19px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(label, x + 85, y0 + 61, 156);
       });
     });
     const lx = 20, lw = 610, ly = y0 + 96;

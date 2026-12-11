@@ -18,7 +18,7 @@ export function emats() {
     wood: std(0xb48a5c, 0.0, 0.7), seat: std(0x2f6f9f, 0.05, 0.6), seatOr: std(0xe07b39, 0.05, 0.6),
     bench: std(0xdfe5e9, 0.05, 0.5), benchTop: std(0x2e3337, 0.05, 0.35), cabinet: std(0xcfd8dc, 0.1, 0.5),
     green: std(0x2e9d6a, 0.05, 0.5), teal: std(0x2a9d8f, 0.05, 0.5), blue: std(0x2563a8, 0.05, 0.5), red: std(0xc62828, 0.1, 0.45), yellow: std(0xf2c200, 0.1, 0.5), orange: std(0xef7d22, 0.1, 0.5),
-    glass: new THREE.MeshStandardMaterial({ color: 0xbfe3f2, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
+    glass: Object.assign(new THREE.MeshStandardMaterial({ color: 0xbfe3f2, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }), { name: 'vidrio' }),
     lampLight: new THREE.MeshBasicMaterial({ color: 0xfffbe8 }), screenDark: std(0x0b0f14, 0.3, 0.3),
     box1: lam(0xffffff), box2: lam(0xdce9f5), box3: lam(0xf6e6c8), box4: lam(0xe3f1e1),
     tire: std(0x18191b, 0, 0.85), ambRed: std(0xd0202a, 0.2, 0.45), ambWhite: std(0xf4f6f7, 0.3, 0.35), carGlass: std(0x1d2a35, 0.6, 0.15),
@@ -56,7 +56,7 @@ export function stretcherMesh() {
 export function vitalsMount(sb, root, x, y, z, ry, screenMat, w = 0.42, h = 0.32) {
   const m = emats(), at = rot(x, z, ry);
   let p = at(0, -0.06); sb.add(G.box, m.grayPl, p[0], y, p[1], 0, ry, 0, w + 0.06, h + 0.06, 0.1);
-  p = at(0, -0.25); sb.add(G.box, m.dark, p[0], y - 0.05, p[1], 0, ry, 0, 0.05, 0.05, 0.3);
+  p = at(0, -0.09); sb.add(G.box, m.dark, p[0], y - 0.05, p[1], 0, ry, 0, 0.05, 0.05, 0.05);
   const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenMat);
   p = at(0, -0.005); sc.position.set(p[0], y, p[1]); sc.rotation.y = ry;
   root.add(sc);

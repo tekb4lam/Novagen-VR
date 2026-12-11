@@ -35,13 +35,13 @@ def finish(raw, dst, lufs, fade_out=0.0, trim=True):
         tmp = t.name
     filters = []
     if trim:
-        filters.append('silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05')
-        filters.append('areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.15,areverse')
+        filters.append('silenceremove=start_periods=1:start_threshold=-50dB')
+        filters.append('areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse')  # (start_silence + loudnorm cuelga ffmpeg 6.1)
     filters.append(f'loudnorm=I={lufs}:TP=-1.5:LRA=11')
     if fade_out:
         dur = probe(tmp)
         filters.append(f'afade=t=out:st={max(0, dur - fade_out):.2f}:d={fade_out}')
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmp, '-af', ','.join(filters), '-ac', '1', '-ar', '44100',
+    subprocess.run(['timeout', '60', 'ffmpeg', '-nostdin', '-y', '-loglevel', 'error', '-i', tmp, '-af', ','.join(filters), '-ac', '1', '-ar', '44100',
                     '-c:a', 'libmp3lame', '-b:a', '80k', dst], check=True)
     os.unlink(tmp)
 

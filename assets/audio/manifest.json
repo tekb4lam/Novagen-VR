@@ -1,0 +1,452 @@
+{
+ "voice": "Angelica (ElevenLabs, español mexicano)",
+ "model": "eleven_v4",
+ "sfx": {
+  "correo": {
+   "file": "audio/sfx/correo.mp3",
+   "dur": 2.04
+  },
+  "teclado": {
+   "file": "audio/sfx/teclado.mp3",
+   "dur": 2.51
+  },
+  "intrusion": {
+   "file": "audio/sfx/intrusion.mp3",
+   "dur": 2.51
+  },
+  "bloqueo": {
+   "file": "audio/sfx/bloqueo.mp3",
+   "dur": 2.04
+  },
+  "virus": {
+   "file": "audio/sfx/virus.mp3",
+   "dur": 3.03
+  },
+  "pantallas": {
+   "file": "audio/sfx/pantallas.mp3",
+   "dur": 3.03
+  },
+  "descarga": {
+   "file": "audio/sfx/descarga.mp3",
+   "dur": 2.51
+  },
+  "usb": {
+   "file": "audio/sfx/usb.mp3",
+   "dur": 1.52
+  },
+  "wifi": {
+   "file": "audio/sfx/wifi.mp3",
+   "dur": 2.51
+  },
+  "tormenta": {
+   "file": "audio/sfx/tormenta.mp3",
+   "dur": 4.05
+  },
+  "congelado": {
+   "file": "audio/sfx/congelado.mp3",
+   "dur": 2.04
+  },
+  "alarma": {
+   "file": "audio/sfx/alarma.mp3",
+   "dur": 3.03
+  },
+  "agv": {
+   "file": "audio/sfx/agv.mp3",
+   "dur": 3.03
+  },
+  "golpe": {
+   "file": "audio/sfx/golpe.mp3",
+   "dur": 2.04
+  },
+  "apagado": {
+   "file": "audio/sfx/apagado.mp3",
+   "dur": 4.05
+  },
+  "ambulancia": {
+   "file": "audio/sfx/ambulancia.mp3",
+   "dur": 4.05
+  },
+  "monitor": {
+   "file": "audio/sfx/monitor.mp3",
+   "dur": 3.03
+  },
+  "codigo_azul": {
+   "file": "audio/sfx/codigo_azul.mp3",
+   "dur": 3.03
+  },
+  "ia": {
+   "file": "audio/sfx/ia.mp3",
+   "dur": 2.51
+  },
+  "vapor": {
+   "file": "audio/sfx/vapor.mp3",
+   "dur": 3.03
+  },
+  "presion": {
+   "file": "audio/sfx/presion.mp3",
+   "dur": 3.03
+  },
+  "compresor": {
+   "file": "audio/sfx/compresor.mp3",
+   "dur": 3.03
+  },
+  "bomba": {
+   "file": "audio/sfx/bomba.mp3",
+   "dur": 2.51
+  }
+ },
+ "scenarios": {
+  "ransomware": {
+   "intro": {
+    "file": "audio/voz/ransomware_intro.mp3",
+    "dur": 9.09
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_0.mp3",
+      "dur": 7.73
+     },
+     "sfx": "correo"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_1.mp3",
+      "dur": 6.43
+     },
+     "sfx": "teclado"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_2.mp3",
+      "dur": 5.88
+     },
+     "sfx": "descarga"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_3.mp3",
+      "dur": 7.99
+     },
+     "sfx": "pantallas"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_4.mp3",
+      "dur": 7.13
+     },
+     "sfx": "ambulancia"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ransomware_5.mp3",
+      "dur": 9.33
+     },
+     "sfx": null
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/ransomware_bloqueo.mp3",
+     "dur": 9.8
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/ransomware_cierre.mp3",
+    "dur": 15.8
+   }
+  },
+  "ia": {
+   "intro": {
+    "file": "audio/voz/ia_intro.mp3",
+    "dur": 7.99
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/ia_0.mp3",
+      "dur": 8.44
+     },
+     "sfx": "ia"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ia_1.mp3",
+      "dur": 9.01
+     },
+     "sfx": "intrusion"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ia_2.mp3",
+      "dur": 7.47
+     },
+     "sfx": "descarga"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ia_3.mp3",
+      "dur": 7.84
+     },
+     "sfx": "virus"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/ia_4.mp3",
+      "dur": 8.1
+     },
+     "sfx": null
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/ia_bloqueo.mp3",
+     "dur": 8.33
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/ia_cierre.mp3",
+    "dur": 15.54
+   }
+  },
+  "monitores": {
+   "intro": {
+    "file": "audio/voz/monitores_intro.mp3",
+    "dur": 8.75
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/monitores_0.mp3",
+      "dur": 6.77
+     },
+     "sfx": "wifi"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/monitores_1.mp3",
+      "dur": 5.46
+     },
+     "sfx": "intrusion"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/monitores_2.mp3",
+      "dur": 5.69
+     },
+     "sfx": "tormenta"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/monitores_3.mp3",
+      "dur": 7.99
+     },
+     "sfx": "monitor"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/monitores_4.mp3",
+      "dur": 6.53
+     },
+     "sfx": "codigo_azul"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/monitores_5.mp3",
+      "dur": 7.6
+     },
+     "sfx": null
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/monitores_bloqueo.mp3",
+     "dur": 7.5
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/monitores_cierre.mp3",
+    "dur": 14.32
+   }
+  },
+  "biolab": {
+   "intro": {
+    "file": "audio/voz/biolab_intro.mp3",
+    "dur": 7.47
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/biolab_0.mp3",
+      "dur": 9.09
+     },
+     "sfx": "teclado"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/biolab_1.mp3",
+      "dur": 5.46
+     },
+     "sfx": "descarga"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/biolab_2.mp3",
+      "dur": 6.56
+     },
+     "sfx": "presion"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/biolab_3.mp3",
+      "dur": 5.8
+     },
+     "sfx": "alarma"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/biolab_4.mp3",
+      "dur": 6.84
+     },
+     "sfx": "vapor"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/biolab_5.mp3",
+      "dur": 8.67
+     },
+     "sfx": null
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/biolab_bloqueo.mp3",
+     "dur": 9.48
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/biolab_cierre.mp3",
+    "dur": 15.83
+   }
+  },
+  "farmacia": {
+   "intro": {
+    "file": "audio/voz/farmacia_intro.mp3",
+    "dur": 8.07
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_0.mp3",
+      "dur": 6.06
+     },
+     "sfx": "teclado"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_1.mp3",
+      "dur": 5.59
+     },
+     "sfx": "intrusion"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_2.mp3",
+      "dur": 7.58
+     },
+     "sfx": "compresor"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_3.mp3",
+      "dur": 4.49
+     },
+     "sfx": "agv"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_4.mp3",
+      "dur": 6.58
+     },
+     "sfx": null
+    },
+    {
+     "voz": {
+      "file": "audio/voz/farmacia_5.mp3",
+      "dur": 8.65
+     },
+     "sfx": "alarma"
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/farmacia_bloqueo.mp3",
+     "dur": 9.35
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/farmacia_cierre.mp3",
+    "dur": 17.42
+   }
+  },
+  "quirofano": {
+   "intro": {
+    "file": "audio/voz/quirofano_intro.mp3",
+    "dur": 7.13
+   },
+   "steps": [
+    {
+     "voz": {
+      "file": "audio/voz/quirofano_0.mp3",
+      "dur": 6.27
+     },
+     "sfx": "usb"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/quirofano_1.mp3",
+      "dur": 5.72
+     },
+     "sfx": "intrusion"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/quirofano_2.mp3",
+      "dur": 7.08
+     },
+     "sfx": "bomba"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/quirofano_3.mp3",
+      "dur": 6.27
+     },
+     "sfx": "monitor"
+    },
+    {
+     "voz": {
+      "file": "audio/voz/quirofano_4.mp3",
+      "dur": 6.03
+     },
+     "sfx": null
+    }
+   ],
+   "gate": {
+    "voz": {
+     "file": "audio/voz/quirofano_bloqueo.mp3",
+     "dur": 9.06
+    },
+    "sfx": "bloqueo"
+   },
+   "outro": {
+    "file": "audio/voz/quirofano_cierre.mp3",
+    "dur": 15.26
+   }
+  }
+ }
+}

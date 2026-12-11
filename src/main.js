@@ -233,8 +233,10 @@ function tick(dt) {
   beacons.update(dt);
   detailT -= dt;
   if (detailT <= 0) { detailT = 0.3; const P = S.player, far = P.y > 8 ? 0 : 34; for (const d of detail) d.o.visible = Math.hypot(P.x - d.p.x, P.z - d.p.z) < far; }
-  for (const w of staff) if (near(w.root, 40)) w.update(dt, S.t, S.alarm && !w.seated ? 'alarm' : w._mode);
-  for (const p of patients) if (near(p.w.root, 25)) p.w.update(dt, S.t, 'idle');
+  // personas: animación solo cerca; muy lejos (> 62 m desde el mirador, > 45 m en piso) no se dibujan
+  const farP = S.player.y > 8 ? 56 : 45;
+  for (const w of staff) { const dd = Math.hypot(S.player.x - w.root.position.x, S.player.z - w.root.position.z); w.root.visible = dd < farP; if (dd < 40) w.update(dt, S.t, S.alarm && !w.seated ? 'alarm' : w._mode); }
+  for (const p of patients) { const dd = Math.hypot(S.player.x - p.w.root.position.x, S.player.z - p.w.root.position.z); p.w.root.visible = dd < farP; if (dd < 25) p.w.update(dt, S.t, 'idle'); }
   orPatient.update(dt, S.t, 'idle');
   if (W.rackLeds) W.rackLeds.forEach((m, i) => (m.emissiveIntensity = 1.2 + 0.6 * Math.sin(S.t * (4 + i * 1.7) + i)));
   hud.update(dt);
