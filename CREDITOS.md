@@ -6,15 +6,13 @@ Los recursos se optimizaron para Meta Quest 3 (mallas simplificadas, compresión
 | Recurso | Uso en NovaGen VR | Autor / fuente | Licencia |
 |---|---|---|---|
 | Personaje con esqueleto (`worker.glb`) | Personal clínico, pacientes, paramédicos, camilleros y visitantes (uniformes pintados por código) | Personaje Mixamo de los ejemplos de three.js – https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf | Términos de Mixamo (Adobe) |
-| `rol_sala_control_1.glb`, `rol_sala_control_2.glb`, `rol_oficina.glb`, `rol_supervisor.glb`, `rol_mantenimiento.glb` | Analistas del SOC y supervisor | Generados por Michel Loranca con Meshy AI (heredados de Planta Automotriz VR IN) | Propio |
 | `rol_enfermera.glb`, `rol_medico.glb`, `rol_medica.glb` | Enfermería y médicos (pacientes, central de enfermería, urgencias, pasillos) | Generados por Michel Loranca con Meshy AI (esqueleto Mixamo) | Propio |
 | `cabina_bioseguridad_m.glb`, `analizador_la_m.glb`, `autoclave_puerta_m.glb` | Cabinas de bioseguridad, analizadores del laboratorio y autoclave del BSL-3 (simplificados con PyMeshLab respetando la textura) | Generados por Michel Loranca con Meshy AI | Propio |
-| `rack_servidores.glb`, `tablero_plc.glb` | Tablero PLC del biolaboratorio | Generados por Michel Loranca con Meshy AI | Propio |
-| Texturas PBR **Floor Tiles 06** y **Grey Plaster** | Piso del hospital (contraste reducido) | Rob Tuytel, Poly Haven – https://polyhaven.com/a/floor_tiles_06 | CC0 |
-| Texturas de concreto y panel metálico | Explanada exterior y equipos | Poly Haven – https://polyhaven.com/textures | CC0 |
+| `rack_servidores.glb` | Racks del centro de datos | Generado por Michel Loranca con Meshy AI | Propio |
+| Texturas de piso vinílico, plafón reticular 60 × 60 y pintura de muro (`vinilo_*`, `techo_col`, `pintura_col`) | Pisos, plafones y muros del hospital | Generadas por código (`tools/texturas_hospital.py`) | Propio |
+| Textura de concreto | Explanada exterior | Poly Haven – https://polyhaven.com/textures | CC0 |
 | HDRI `empty_warehouse_01` | Iluminación y reflejos | Poly Haven – https://polyhaven.com/a/empty_warehouse_01 | CC0 |
-| Estantería, carro, cajas, señal de piso mojado, cámara | Utilería | Poly Haven – https://polyhaven.com/models | CC0 |
-| Silla de ruedas (`wheelchair_01`), plantas (`anthurium_botany_01`, `calathea_orbifolia_01`), extintor (`korean_fire_extinguisher_01`), reloj (`wall_clock`), sillón (`modern_arm_chair_01`), sofá (`sofa_02`), microscopio (`industrial_microscope`), escritorio (`metal_office_desk`), cámara (`security_camera_02`), laptop (`classic_laptop`) | Utilería del hospital (`assets/models/props/`) | Poly Haven – https://polyhaven.com/models | CC0 |
+| Silla de ruedas (`wheelchair_01`), extintor (`korean_fire_extinguisher_01`), reloj (`wall_clock`), sillón (`modern_arm_chair_01`), microscopio (`industrial_microscope`), escritorio (`metal_office_desk`), cámara (`security_camera_02`), laptop (`classic_laptop`) | Utilería del hospital (`assets/models/props/`) | Poly Haven – https://polyhaven.com/models | CC0 |
 | Perfiles y modelos de controles (Touch Plus de Quest 3, Touch Plus v2, Touch v3, genérico) | Controles en VR | WebXR Input Profiles – https://github.com/immersive-web/webxr-input-profiles | MIT |
 | Shvan '92 Ambulance – Low Poly (`ambulancia_sk.glb`) | Ambulancia | DanielZhabotinsky – https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484 | CC BY 4.0 |
 | Operating Table (`mesa_qx_sk.glb`) | Mesa quirúrgica con lámparas | shashkinv1ad – https://sketchfab.com/3d-models/e3a4512227d34b098e2ef0d11c8a80fd | CC BY 4.0 |

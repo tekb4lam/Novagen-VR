@@ -29,8 +29,8 @@ export const OUTFITS = {
   pharma: { top: 0xf7f8f9, bottom: 0x6b7a8c, belt: 0xf7f8f9, hands: 0xb98463, feet: 0x2a2a2a, stripe: 0xf7f8f9, stripes: 0, skin: 0xb98463, hair: 0x15100c, collar: 0xdfe8f3, coat: 1 },
   // visitante: ropa casual
   visitor: { top: 0x8e5a9e, bottom: 0x2f3a4a, belt: 0x161616, hands: 0xc99772, feet: 0x3a2a1f, stripe: 0x8e5a9e, stripes: 0, skin: 0xc99772, hair: 0x4a2f1a, collar: 0x7a4a8a },
-  // mantenimiento / proveedor
-  maint: { top: 0x5b6470, bottom: 0x5b6470, belt: 0x1a1a1a, hands: 0x8a6a2a, feet: 0x2a1f16, stripe: 0xff8a1e, stripes: 1, skin: 0xa8734f, hair: 0x111111, collar: 0x4a525c },
+  // técnico de ingeniería biomédica: polo azul marino y pantalón oscuro (sin chaleco ni casco)
+  maint: { top: 0x2b4a6f, bottom: 0x2f3640, belt: 0x1a1a1a, hands: 0xa8734f, feet: 0x2a1f16, stripe: 0x2b4a6f, stripes: 0, skin: 0xa8734f, hair: 0x111111, collar: 0x233c5a },
 };
 const REGION = (n) => (/Head|Neck/.test(n) ? 1 : /Hand/.test(n) ? 2 : /Foot|Toe/.test(n) ? 3 : /Arm/.test(n) ? 4 : 0);
 

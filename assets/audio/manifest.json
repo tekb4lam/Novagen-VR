@@ -288,14 +288,14 @@
     {
      "voz": {
       "file": "audio/voz/biolab_1.mp3",
-      "dur": 5.46
+      "dur": 4.88
      },
      "sfx": "descarga"
     },
     {
      "voz": {
       "file": "audio/voz/biolab_2.mp3",
-      "dur": 6.56
+      "dur": 7.11
      },
      "sfx": "presion"
     },
@@ -324,13 +324,13 @@
    "gate": {
     "voz": {
      "file": "audio/voz/biolab_bloqueo.mp3",
-     "dur": 9.48
+     "dur": 9.61
     },
     "sfx": "bloqueo"
    },
    "outro": {
     "file": "audio/voz/biolab_cierre.mp3",
-    "dur": 15.83
+    "dur": 15.18
    }
   },
   "farmacia": {

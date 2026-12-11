@@ -39,7 +39,7 @@ export const DEFS = [
   {
     id: 'monitores', n: 3, title: 'Falla de comunicación en monitores', short: 'Wi-Fi invitados → telemetría saturada → sin señal',
     view: { ...view(43.2, -11.6, 40.6, 0.9, -8.1), where: 'Sala de espera: equipo infectado' },
-    techniques: ['T0860 Compromiso inalámbrico', 'T0814 Denegación de servicio', 'T0815 Pérdida de vista', 'T0880 Pérdida de seguridad', 'IEC 80001-1: riesgo en red con dispositivos médicos'],
+    techniques: ['T1200 Equipo agregado a la red (Wi-Fi de invitados)', 'T1046 Escaneo de servicios de red', 'T1498 Denegación de servicio de red', 'T1565 Manipulación de datos clínicos', 'IEC 80001-1: riesgo en red con dispositivos médicos'],
     ref: 'Avisos reales: vulnerabilidades MDhex en monitores de pacientes (2020) y la puerta trasera del monitor Contec CMS8000 (CISA, 2025).',
     mitig: ['VLAN aislada para dispositivos médicos (IEC 80001-1)', 'NAC: ningún equipo de invitados entra a la red clínica', 'IDS de red clínica y control de tormentas de tráfico', 'Alarma local de pérdida de señal en la central', 'Inventario y monitoreo de los dispositivos médicos'],
     steps: [
@@ -53,25 +53,25 @@ export const DEFS = [
     ],
   },
   {
-    id: 'biolab', n: 4, title: 'Sabotaje al BMS del biolaboratorio', short: 'Acceso remoto del proveedor → PLC → presión invertida',
+    id: 'biolab', n: 4, title: 'Sabotaje al BMS del biolaboratorio', short: 'Acceso remoto del proveedor → control HVAC → presión invertida',
     view: { ...view(-52.5, -6, -63.7, 1.8, -13), where: 'SOC: acceso remoto del proveedor' },
-    techniques: ['T0822 Servicios remotos externos', 'T0843 Descarga de programa', 'T0832 Manipulación de la vista', 'T0880 Pérdida de seguridad', 'T0879 Daño a la propiedad'],
-    ref: 'Los BMS controlan presión, temperatura y esterilización. Un PLC alterado puede romper la contención de un laboratorio de bioseguridad.',
-    mitig: ['Acceso remoto de terceros por jump server con MFA y sesión grabada', 'Programas de PLC firmados y gestión de cambios', 'SIS independiente: interbloqueo de esclusa y alivio del autoclave', 'Monitoreo pasivo de la red OT', 'Sensores de presión redundantes no conectados al PLC'],
+    techniques: ['T1133 Servicios remotos externos', 'T1078 Cuentas válidas del proveedor', 'T1565 Manipulación de datos mostrados', 'T1485 Destrucción de datos de configuración', 'BMBL (CDC/NIH): contención de un laboratorio BSL-3'],
+    ref: 'El sistema de gestión del edificio (BMS) controla presión, temperatura y esterilización. Si alguien lo altera, puede romper la contención de un laboratorio de bioseguridad.',
+    mitig: ['Acceso remoto de terceros por jump server con MFA y sesión grabada', 'Configuración del control HVAC firmada y con gestión de cambios', 'Interbloqueos independientes: esclusa y alivio del autoclave sin depender de la red', 'Monitoreo de la red del edificio y alertas del SOC', 'Sensores de presión redundantes fuera del BMS'],
     steps: [
       { t: 0, text: 'El proveedor de aire acondicionado se conecta por acceso remoto con una contraseña compartida y sin MFA. Un atacante la reutiliza.', run: (c) => { c.compromise('vendor'); c.net.stream(['vendor', 'fw'], RED, { life: 6 }); c.zone('soc', 'warn', 'Acceso remoto'); } },
-      { t: 6, text: 'Desde esa sesión descarga una lógica modificada al PLC de extracción y del autoclave del biolaboratorio.', gate: 'BLOQUEADO: el acceso de terceros pasa por un jump server con MFA y el PLC rechaza programas sin firma. El SOC revoca la sesión.',
+      { t: 6, text: 'Desde esa sesión cambia la configuración del control de extracción y del autoclave del biolaboratorio.', gate: 'BLOQUEADO: el acceso de terceros pasa por un jump server con MFA y el control HVAC rechaza cambios sin firma. El SOC revoca la sesión.',
         run: (c, b) => { c.net.stream(['vendor', 'fw', 'bms', 'plc_bio'], RED, { blockAt: b ? 'fw' : null, life: b ? 10 : 6, rate: 8 }); } },
-      { t: 12, go: view(-42.4, 23.2, -48.2, 1.0, 25.6), text: 'La extracción se invierte: la presión pasa de -45 a +15 Pa. El SCADA sigue mostrando -45 Pa, así que nadie reacciona.', run: (c) => { c.compromise('fw'); c.compromise('bms'); c.compromise('plc_bio'); S.screens.bioSpoof = true; c.bioPressure(15); c.zone('bio', 'attack', 'PLC alterado'); c.mark('plc_bio', 'Lógica de PLC modificada', '#ff3030'); c.bioTech(); } },
-      { t: 19, text: 'El PLC abre las dos puertas de la esclusa al mismo tiempo: el aire del laboratorio sale hacia el vestidor.', run: (c) => { S.bio.door = true; S.bio.leak = true; c.mark('airlock', 'Esclusa abierta: fuga de aire', '#ff3030'); } },
+      { t: 12, go: view(-42.4, 23.2, -48.2, 1.0, 25.6), text: 'La extracción se invierte: la presión pasa de -45 a +15 Pa. La consola del BMS sigue mostrando -45 Pa, así que nadie reacciona.', run: (c) => { c.compromise('fw'); c.compromise('bms'); c.compromise('plc_bio'); S.screens.bioSpoof = true; c.bioPressure(15); c.zone('bio', 'attack', 'Control HVAC alterado'); c.mark('plc_bio', 'Configuración HVAC modificada', '#ff3030'); c.bioTech(); } },
+      { t: 19, text: 'El control alterado abre las dos puertas de la esclusa al mismo tiempo: el aire del laboratorio sale hacia el vestidor.', run: (c) => { S.bio.door = true; S.bio.leak = true; c.mark('airlock', 'Esclusa abierta: fuga de aire', '#ff3030'); } },
       { t: 26, kind: 'impact', text: 'El autoclave pierde su alivio de presión y libera vapor. El técnico que estaba al lado cae lesionado.', run: (c) => { S.bio.autoclave = 'SOBREPRESIÓN'; c.steam(); c.zone('bio', 'stop', 'Evacuación'); } },
       { t: 36, kind: 'impact', text: 'Hay que evacuar el área, descontaminar y avisar a la autoridad sanitaria. El biolaboratorio queda cerrado varios días.' },
     ],
   },
   {
-    id: 'farmacia', n: 5, title: 'Cadena de medicamentos: frío y AGV', short: 'Credencial de tercero → SCADA de frío → AGV desviado',
+    id: 'farmacia', n: 5, title: 'Cadena de medicamentos: frío y AGV', short: 'Credencial de tercero → monitoreo de frío → AGV desviado',
     view: { ...view(-14, -11.5, -22, 1.2, -19.5), where: 'Farmacia: robot y cámara fría' },
-    techniques: ['T1078 Cuentas válidas (proveedor)', 'T0832 Manipulación de la vista', 'T0855 Mensaje de mando no autorizado', 'T0880 Pérdida de seguridad', 'T0828 Pérdida de productividad'],
+    techniques: ['T1199 Relación de confianza (proveedor)', 'T1078 Cuentas válidas (proveedor)', 'T1565 Manipulación de datos (temperatura)', 'T1489 Detención de servicio', 'Buenas prácticas de cadena de frío (OMS)'],
     ref: 'La cadena de frío y la logística automatizada dependen de la red: si se falsea un sensor, nadie sabe que un lote se perdió.',
     mitig: ['Gestión de accesos privilegiados (PAM) con MFA para proveedores', 'Segmentación del servidor de farmacia y la flota AGV', 'Sensor de temperatura redundante con registro independiente', 'Paro de seguridad del AGV por escáner, independiente de la red', 'Mensajes autenticados del servidor de flota'],
     steps: [
@@ -87,7 +87,7 @@ export const DEFS = [
   {
     id: 'quirofano', n: 6, title: 'Manipulación de una bomba de infusión', short: 'USB en biomédica → servidor de dispositivos → bomba',
     view: { ...view(-8.5, 18.6, -8.5, 1.1, 21.4), where: 'Ingeniería biomédica' },
-    techniques: ['T0847 Medios removibles (USB)', 'T0886 Servicios remotos', 'T0855 Mensaje de mando no autorizado', 'T0836 Modificar parámetro', 'T0880 Pérdida de seguridad'],
+    techniques: ['T1091 Propagación por medios removibles (USB)', 'T1021 Servicios remotos', 'T1210 Explotación de servicios remotos', 'T1565 Manipulación de parámetros de la bomba', 'FDA / IEC 81001-5-1: ciberseguridad de dispositivos médicos'],
     ref: 'Avisos reales de la FDA: bombas de infusión con mandos de red sin autenticación (Hospira Symbiq, 2015).',
     mitig: ['Control de USB y lista blanca de aplicaciones en biomédica', 'Segmentación por quirófano y por tipo de dispositivo', 'Firmas de firmware y comandos autenticados en bombas', 'Bibliotecas de dosis con límites duros en la bomba', 'Inventario y parches de dispositivos (FDA / IEC 81001-5-1)'],
     steps: [

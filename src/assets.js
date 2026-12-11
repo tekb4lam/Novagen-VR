@@ -4,30 +4,26 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-// Recursos externos (carpeta ./assets junto a index.html). Si algo falla, la planta usa los modelos procedurales.
+// Recursos externos (carpeta ./assets junto a index.html). Si algo falla, el hospital usa los modelos procedurales.
 export const A = { ok: false, tex: {} };
 const BASE = './assets/';
-const MODELS = {
-  worker: 'worker.glb', shelves: 'steel_frame_shelves_01.glb', toolCart: 'tool_cart.glb', box: 'cardboard_box_01.glb',
-  wetSign: 'wetfloorsign_01.glb', cam: 'security_camera_01.glb', ubox: 'utility_box_01.glb',
-};
+const MODELS = { worker: 'worker.glb' };
 // Personajes por rol (Meshy AI u otro rig Mixamo). Si un archivo no existe se usa el personaje de respaldo.
 // Un rol puede tener varias variantes (se reparten en orden entre las personas de ese rol).
-// Para NovaGen: el SOC usa los analistas de Meshy; el personal clínico usa el personaje Mixamo con uniforme pintado
-// (si generas rol_enfermeria.glb, rol_medico.glb, etc., agrégalos aquí como roles y se usan en automático).
+// Enfermería y médicos son de Meshy; el resto del personal usa el personaje Mixamo con uniforme pintado
+// (al generar más personajes en Meshy se agregan aquí como roles y se usan en automático).
 export const ROLE_FILES = {
   enfermeria: ['rol_enfermera.glb'], medico: ['rol_medico.glb', 'rol_medica.glb'],
-  mantenimiento: ['rol_mantenimiento.glb'], sala: ['rol_sala_control_1.glb', 'rol_sala_control_2.glb'], oficina: ['rol_oficina.glb'], supervisor: ['rol_supervisor.glb'],
 };
-// Si falta un rol se usa otro (p. ej. sin rol_linea.glb los operarios de línea usan a Paco de mantenimiento).
-const ROLE_FALLBACK = { oficina: 'supervisor' };
+// Si falta un rol se usa otro rol (vacío por ahora).
+const ROLE_FALLBACK = {};
 // Equipos generados con Meshy AI (malla única texturizada). Si falta alguno se usa la versión procedural.
-const MACHINES = { rack: 'rack_servidores.glb', tablero: 'tablero_plc.glb' };
+const MACHINES = { rack: 'rack_servidores.glb' };
 // Utilería y equipos de terceros (Poly Haven CC0 y Sketchfab CC-BY, ver CREDITOS.md) en assets/models/props/.
 // Se fusionan por material y se dibujan instanciados: una llamada de dibujo por material sin importar cuántas copias haya.
-export const PROPS = ['silla_ruedas', 'planta', 'planta2', 'extintor', 'reloj', 'sillon', 'sofa', 'microscopio', 'laptop', 'camara', 'escritorio',
+export const PROPS = ['silla_ruedas', 'extintor', 'reloj', 'sillon', 'microscopio', 'laptop', 'camara', 'escritorio',
   // Sketchfab (CC-BY)
-  'ambulancia_sk', 'mesa_qx_sk', 'cortina_monitor_sk', 'suero_sk', 'silla_espera_sk', 'carro_medico_sk', 'autoclave_sk', 'negatoscopio_sk', 'incubadora_sk', 'desfibrilador_sk', 'anestesia_sk',
+  'ambulancia_sk', 'mesa_qx_sk', 'cortina_monitor_sk', 'suero_sk', 'silla_espera_sk', 'carro_medico_sk', 'autoclave_sk', 'negatoscopio_sk', 'incubadora_sk', 'desfibrilador_sk',
   // Meshy AI (propios)
   'cabina_bioseguridad_m', 'analizador_la_m', 'autoclave_puerta_m'];
 export const PROPS_OPT = [];
@@ -35,10 +31,11 @@ export const PROPS_OPT = [];
 // h = altura final en metros, len = largo mayor en metros, rx/ry = giro de corrección; se centra en x/z y se apoya en el piso.
 export const PROP_FIT = {
   ambulancia_sk: { len: 5.6 }, camilla_sk: { h: 0.95 }, cortina_monitor_sk: { h: 2.4 }, suero_sk: { h: 1.95 }, mesa_qx_sk: { h: 3.05 },
-  carro_medico_sk: { h: 0.95 }, silla_espera_sk: { h: 0.85 }, autoclave_sk: { h: 1.75 }, desfibrilador_sk: { h: 0.42 }, anestesia_sk: { h: 1.45 },
+  carro_medico_sk: { h: 0.95 }, silla_espera_sk: { h: 0.85 }, autoclave_sk: { h: 1.75 }, desfibrilador_sk: { h: 0.42 },
   incubadora_sk: { h: 1.8 }, cabina_bioseguridad_m: { h: 2.1 }, analizador_la_m: { h: 1.35 }, autoclave_puerta_m: { h: 1.9, rx: -Math.PI / 2 }, negatoscopio_sk: { keep: true },
 };
-const TEX = ['floor', 'wall', 'panel', 'tile', 'plaster'];
+// floor = pavimento exterior (Poly Haven); vinilo, techo y pintura = texturas propias (tools/texturas_hospital.py)
+const TEX = { floor: ['col', 'nor', 'arm'], vinilo: ['col', 'nor', 'arm'], techo: ['col'], pintura: ['col'] };
 
 export async function loadAssets(renderer, onProgress) {
   const mgr = new THREE.LoadingManager();
@@ -47,7 +44,7 @@ export async function loadAssets(renderer, onProgress) {
   const tl = new THREE.TextureLoader(mgr);
   const jobs = [];
   for (const [k, f] of Object.entries(MODELS)) jobs.push(gl.loadAsync(BASE + 'models/' + f).then((g) => (A[k] = g)).catch((e) => console.warn('No se pudo cargar', f, e)));
-  for (const n of TEX) for (const s of ['col', 'nor', 'arm']) {
+  for (const [n, kinds] of Object.entries(TEX)) for (const s of kinds) {
     jobs.push(tl.loadAsync(`${BASE}textures/${n}_${s}.webp`).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
       if (s === 'col') t.colorSpace = THREE.SRGBColorSpace;
@@ -110,6 +107,7 @@ export function pbr(name, tile = 2, extra = {}) {
   if (!c) return null;
   const clone = (t) => { if (!t) return null; const x = t.clone(); x.repeat.set(1 / tile, 1 / tile); x.needsUpdate = true; return x; };
   const arm = clone(A.tex[name + '_arm']);
+  if (extra.basic || extra.lambert) { const { basic, lambert, ...rest } = extra; const m = new (basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: clone(c), ...rest }); m.userData.tile = tile; return m; }
   const m = new THREE.MeshStandardMaterial({ map: clone(c), normalMap: clone(A.tex[name + '_nor']), roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 1, ...extra });
   m.userData.tile = tile;
   return m;

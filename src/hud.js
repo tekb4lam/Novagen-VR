@@ -112,7 +112,7 @@ export class HUD {
   }
   tabOptions(ctx, W, H, y0) {
     const rows = [
-      ['net', 'Capa de red por niveles (Purdue)', S.showNetwork ? 'Visible' : 'Oculta', () => { S.showNetwork = !S.showNetwork; }, S.showNetwork],
+      ['net', 'Capa de red por segmentos', S.showNetwork ? 'Visible' : 'Oculta', () => { S.showNetwork = !S.showNetwork; }, S.showNetwork],
       ['def2', 'Controles de seguridad (defensa en profundidad)', S.defenses ? 'ON' : 'OFF', () => { S.defenses = !S.defenses; }, S.defenses],
       ['snd', 'Sonido ambiente y alarmas', S.sound ? 'ON' : 'OFF', () => this.actions.sound(), S.sound],
       ['nar', 'Narradora y efectos de los escenarios', S.narration ? 'ON' : 'OFF', () => this.actions.narration(), S.narration],
@@ -131,7 +131,7 @@ export class HUD {
     ctx.fillStyle = COL.mute; ctx.font = `500 18px ${FONT}`; ctx.textAlign = 'left';
     ctx.fillText(`Supuestos: USD ${fmt(COST_PER_MIN_USD)}/min de operación afectada · ${PAT_H} pacientes/h · USD 400 por expediente (editables).`, 20, H - 22, W - 40);
     ctx.font = `500 15px ${FONT}`; ctx.fillStyle = '#6f8ba0';
-    ctx.fillText('Créditos: personaje base Mixamo/three.js · analistas, racks y tablero PLC: Meshy AI · Texturas, HDRI y utilería: Poly Haven (CC0)', 20, H - 70, W - 40);
+    ctx.fillText('Créditos: enfermería, médicos y equipos de laboratorio: Meshy AI · equipo médico: Sketchfab (CC BY) · utilería y HDRI: Poly Haven (CC0)', 20, H - 70, W - 40);
     ctx.fillText('Narración (voz "Angelica") y efectos: ElevenLabs · Controles: WebXR Input Profiles (MIT) · Uso no comercial · INET', 20, H - 50, W - 40);
   }
   tabScenario(ctx, W, H, y0) {

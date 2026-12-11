@@ -42,9 +42,9 @@ if (loadingEl) loadingEl.textContent = 'Construyendo el hospital…';
 await new Promise((r) => setTimeout(r, 30));
 if (A.env) { scene.environment = A.env; scene.environmentIntensity = 0.8; }
 else { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55; }
-const hemi = new THREE.HemisphereLight(0xf2f7ff, 0x6b6b66, 1.75); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(30, 60, 25); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xe6efff, 0.35); fill.position.set(-40, 30, -30); scene.add(fill);
+const hemi = new THREE.HemisphereLight(0xf2f7ff, 0x9a968e, 1.45); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff6ea, 0.7); sun.position.set(30, 60, 25); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xe6efff, 0.5); fill.position.set(-40, 30, -30); scene.add(fill);
 
 // ---------- Mundo ----------
 const W = buildWorld(scene);
@@ -52,7 +52,7 @@ const W = buildWorld(scene);
 const detail = [];
 scene.getObjectByName('static').children.forEach((o) => {
   const m = o.isMesh ? o.material : o.children && o.children[0] && o.children[0].material;
-  if (m && m.isMeshBasicMaterial && m.map) { o.updateMatrixWorld(); detail.push({ o, p: o.getWorldPosition(new THREE.Vector3()) }); }
+  if (m && m.isMeshBasicMaterial && m.map && m.name !== 'plafon') { o.updateMatrixWorld(); detail.push({ o, p: o.getWorldPosition(new THREE.Vector3()) }); }
 });
 let detailT = 0;
 const lastCull = new THREE.Vector3(1e9, 0, 0);

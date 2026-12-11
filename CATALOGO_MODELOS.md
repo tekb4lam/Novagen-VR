@@ -8,11 +8,9 @@ Todos son de uso no comercial con su crédito en `CREDITOS.md`.
 | Modelo | Dónde se usa | Origen |
 |---|---|---|
 | `silla_ruedas.glb` | Hub de elevadores, acceso de ambulancias, acceso principal | wheelchair_01 |
-| `planta.glb`, `planta2.glb` | Urgencias, enfermería, pasillo, SOC, IA (en maceta procedural) | anthurium_botany_01, calathea_orbifolia_01 |
 | `extintor.glb` | Pasillo principal, laboratorio, farmacia, centro de datos, biolab | korean_fire_extinguisher_01 |
 | `reloj.glb` | Urgencias, quirófano, laboratorio, SOC, enfermería | wall_clock |
 | `sillon.glb` | Sillón de acompañante en las 10 habitaciones | modern_arm_chair_01 |
-| `sofa.glb` | Sala de espera de Urgencias | sofa_02 |
 | `microscopio.glb` | Laboratorio clínico y biolaboratorio | industrial_microscope |
 | `escritorio.glb` | Ingeniería biomédica | metal_office_desk |
 | `camara.glb` | Cámaras de seguridad en pasillo y zonas | security_camera_02 |

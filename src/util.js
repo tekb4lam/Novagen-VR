@@ -20,6 +20,7 @@ export class Batcher {
   constructor() { this.map = new Map(); }
   add(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
     const g = geo.clone();
+    if (geo === G.planeM) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); }
     if (geo === G.box && g.attributes.uv) {
       // UV en metros: cada cara recibe las dimensiones reales de la caja (texturas sin estirar)
       const uv = g.attributes.uv, dims = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
@@ -58,6 +59,7 @@ export const G = {
   cyl8: new THREE.CylinderGeometry(1, 1, 1, 8),
   sphere: new THREE.SphereGeometry(1, 12, 8),
   plane: new THREE.PlaneGeometry(1, 1),
+  planeM: new THREE.PlaneGeometry(1, 1), // plano con UV en metros (pisos y plafones texturizados)
 };
 
 // Build a merged geometry (for reusable dynamic parts) from a list of [geo, x,y,z, rx,ry,rz, sx,sy,sz]

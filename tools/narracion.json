@@ -202,11 +202,11 @@
         },
         {
           "sfx": "descarga",
-          "text": "[tense] Desde esa sesión descarga una lógica modificada al controlador de la extracción y del autoclave."
+          "text": "[tense] Desde esa sesión cambia la configuración del control de la extracción y del autoclave."
         },
         {
           "sfx": "presion",
-          "text": "[alarmed] La extracción se invierte: la presión pasa a positiva. [sarcastic] Pero el SCADA sigue diciendo que todo está bien."
+          "text": "[alarmed] La extracción se invierte: la presión pasa a positiva. [sarcastic] Pero la consola del edificio sigue diciendo que todo está bien."
         },
         {
           "sfx": "alarma",
@@ -222,9 +222,9 @@
       ],
       "gate": {
         "sfx": "bloqueo",
-        "text": "[relieved] Pero el acceso de terceros pasa por un servidor de salto con autenticación multifactor, y el controlador rechaza programas sin firma. El centro de seguridad corta la sesión."
+        "text": "[relieved] Pero el acceso de terceros pasa por un servidor de salto con autenticación multifactor, y el control del aire rechaza cambios sin firma. El centro de seguridad corta la sesión."
       },
-      "outro": "[thoughtful] ¿Cómo se evitaba? Acceso remoto de proveedores con autenticación multifactor y sesiones grabadas. Programas de controlador firmados. Un sistema de seguridad independiente para la esclusa y el autoclave. Y sensores de presión que no dependan del mismo controlador."
+      "outro": "[thoughtful] ¿Cómo se evitaba? Acceso remoto de proveedores con autenticación multifactor y sesiones grabadas. Cambios de configuración firmados. Interbloqueos independientes para la esclusa y el autoclave. Y sensores de presión que no dependan del mismo sistema."
     },
     "farmacia": {
       "intro": "[serious] Escenario cinco: la cadena de medicamentos. [thoughtful] Vacunas, biológicos y un robot que lleva medicinas a los pisos.",

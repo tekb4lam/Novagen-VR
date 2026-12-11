@@ -4,39 +4,40 @@ import { B } from './config.js';
 import { S } from './state.js';
 import { drawRansom } from './screens.js';
 
-// Red del hospital por niveles (modelo Purdue adaptado a salud, IEC 62443 / IEC 80001-1).
+// Red del hospital por segmentos (IEC 80001-1, HHS 405(d) HICP): perímetro, corporativa, clínica, dispositivos médicos y edificio.
 // Los paquetes viajan por charolas bajo el plafón (2.95 m) siguiendo el pasillo principal.
 const H = 2.95;
 export const NODE_INFO = {
   inet: ['Internet / atacante', 'Externo', '#ff6b6b'],
   vendor: ['Proveedor remoto', 'Externo', '#ff9f43'],
-  adm: ['PC de Admisión', 'N4 · IT', '#4cc9f0'],
-  kiosk: ['Kiosco asistente IA', 'N4 · IT', '#4cc9f0'],
-  mail: ['Correo / AD', 'N4-5 · IT', '#4cc9f0'],
-  ia: ['Núcleo de IA local', 'N4 · IT', '#4cc9f0'],
-  guest: ['Wi-Fi de invitados', 'N4 · IT', '#b388ff'],
-  fw: ['Firewall / DMZ', 'N3.5 · DMZ', '#ffd166'],
-  ehr: ['EHR · PACS · LIS', 'N3 · Clínico', '#52b788'],
-  dev: ['Servidor de dispositivos', 'N3 · Clínico', '#52b788'],
-  farmsrv: ['Farmacia y flota AGV', 'N3 · Operación', '#52b788'],
-  bms: ['SCADA BMS', 'N3 · Operación', '#52b788'],
-  lis: ['Estación LIS', 'N2 · Clínico', '#52b788'],
-  central: ['Central de monitoreo', 'N2 · Supervisión', '#52b788'],
-  biomed: ['Estación biomédica', 'N2 · Ingeniería', '#52b788'],
-  tel: ['AP de telemetría', 'N2 · Dispositivos', '#b388ff'],
-  plc_bio: ['PLC HVAC / autoclave', 'N1 · Control', '#ff9f1c'],
-  disp: ['Robot dispensador', 'N1 · Control', '#ff9f1c'],
-  bomba: ['Bomba de infusión', 'N1 · Dispositivo', '#ff9f1c'],
-  frio: ['Sensores cámara fría', 'N0 · Campo', '#ff9f1c'],
-  monitors: ['Monitores de cama', 'N0 · Dispositivos', '#ff9f1c'],
+  adm: ['PC de Admisión', 'Red corporativa', '#4cc9f0'],
+  kiosk: ['Kiosco asistente IA', 'Red corporativa', '#4cc9f0'],
+  mail: ['Correo / AD', 'Red corporativa', '#4cc9f0'],
+  ia: ['Núcleo de IA local', 'Red corporativa', '#4cc9f0'],
+  guest: ['Wi-Fi de invitados', 'Red de invitados', '#b388ff'],
+  fw: ['Firewall perimetral', 'Perímetro', '#ffd166'],
+  ehr: ['EHR · PACS · LIS', 'Red clínica', '#52b788'],
+  dev: ['Servidor de dispositivos', 'Red clínica', '#52b788'],
+  lis: ['Estación LIS', 'Red clínica', '#52b788'],
+  central: ['Central de monitoreo', 'Red clínica', '#52b788'],
+  biomed: ['Estación biomédica', 'Red clínica', '#52b788'],
+  tel: ['AP de telemetría', 'Dispositivos médicos', '#ff9f1c'],
+  bomba: ['Bomba de infusión', 'Dispositivos médicos', '#ff9f1c'],
+  monitors: ['Monitores de cama', 'Dispositivos médicos', '#ff9f1c'],
+  farmsrv: ['Farmacia y flota AGV', 'Edificio y farmacia', '#a3d977'],
+  bms: ['Consola BMS', 'Edificio y farmacia', '#a3d977'],
+  plc_bio: ['Control HVAC del biolab', 'Edificio y farmacia', '#a3d977'],
+  disp: ['Robot dispensador', 'Edificio y farmacia', '#a3d977'],
+  frio: ['Sensores cámara fría', 'Edificio y farmacia', '#a3d977'],
 };
+// Segmentos de la red hospitalaria (de afuera hacia el paciente)
 export const LEVELS = [
-  ['Externo', ['inet', 'vendor']],
-  ['N4-5 IT', ['adm', 'kiosk', 'mail', 'ia', 'guest']],
-  ['N3.5 DMZ', ['fw']],
-  ['N3 Operación', ['ehr', 'dev', 'farmsrv', 'bms']],
-  ['N2 Supervisión', ['lis', 'central', 'biomed', 'tel']],
-  ['N1/N0 Campo', ['plc_bio', 'disp', 'bomba', 'frio', 'monitors']],
+  ['Internet y terceros', ['inet', 'vendor']],
+  ['Perímetro', ['fw']],
+  ['Corporativa e invitados', ['adm', 'kiosk', 'mail', 'ia', 'guest']],
+  ['Red clínica', ['ehr', 'dev', 'lis', 'central', 'biomed']],
+  ['Dispositivos médicos', ['tel', 'bomba', 'monitors']],
+  ['Edificio y farmacia', ['bms', 'plc_bio', 'farmsrv', 'disp', 'frio']],
 ];
 export const LINKS = [['inet', 'fw'], ['vendor', 'fw'], ['adm', 'mail'], ['mail', 'fw'], ['kiosk', 'ia'], ['ia', 'ehr'], ['guest', 'fw'], ['guest', 'tel'],
   ['fw', 'ehr'], ['fw', 'dev'], ['fw', 'farmsrv'], ['fw', 'bms'], ['ehr', 'lis'], ['ehr', 'central'], ['dev', 'biomed'], ['central', 'tel'], ['tel', 'monitors'],
@@ -180,14 +181,14 @@ export class Network {
   spawn(st) { if (this.packets.length < this.max) this.packets.push({ st, d: 0 }); }
 }
 
-// Diagrama de red por niveles para el muro del SOC
+// Diagrama de red por segmentos para el muro del SOC
 export function drawNet(panel) {
   if (S.screens.ransom) return drawRansom(panel, true);
   const ctx = panel.ctx, W = panel.w, Hh = panel.h;
   ctx.fillStyle = '#0b141c'; ctx.fillRect(0, 0, W, Hh);
   ctx.fillStyle = '#16232f'; ctx.fillRect(0, 0, W, 56);
   ctx.fillStyle = '#e6eef5'; ctx.font = `700 28px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('Red NovaGen por niveles (Purdue · IEC 62443)', 20, 29);
+  ctx.fillText('Red NovaGen por segmentos (IEC 80001-1 · HHS 405(d))', 20, 29);
   const pos = {}, lh = (Hh - 110) / LEVELS.length;
   LEVELS.forEach(([name, ids], li) => {
     const y = 84 + li * lh + lh / 2 - 10;
@@ -207,6 +208,6 @@ export function drawNet(panel) {
     ctx.fillText(NODE_INFO[id][0], x, y + 26, (W - 220) / 5 - 8);
   }
   ctx.fillStyle = S.defenses ? '#2ecc71' : '#ff9f43'; ctx.font = `700 20px ${FONT}`; ctx.textAlign = 'left';
-  ctx.fillText(S.defenses ? 'Segmentación · MFA · EDR · DLP · NAC · guardrails IA · SIS: ACTIVOS' : 'Controles avanzados: NO configurados (red plana)', 20, Hh - 18, W - 40);
+  ctx.fillText(S.defenses ? 'Segmentación · MFA · EDR · DLP · NAC · guardrails IA · interbloqueos: ACTIVOS' : 'Controles avanzados: NO configurados (red plana)', 20, Hh - 18, W - 40);
   panel.update();
 }

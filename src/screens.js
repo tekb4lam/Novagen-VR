@@ -2,7 +2,7 @@ import { COST_PER_MIN_USD, COST_PER_RECORD_USD, PAT_H, DOSE_H, SAMPLE_H, RECORDS
 import { FONT, roundRect, wrapText } from './util.js';
 import { S, allOK, svcLabels } from './state.js';
 
-// Pantallas del hospital: monitores de signos vitales, central de monitoreo, PCs, kiosco, SCADA del BMS,
+// Pantallas del hospital: monitores de signos vitales, central de monitoreo, PCs, kiosco, consola del BMS,
 // red, KPIs y la nota de rescate (simulada). Todas son lienzos (canvas) que se redibujan solo cerca de la persona.
 export const fmt = (n) => Math.round(n).toLocaleString('es-MX');
 export const fmtT = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ' h ' : '') + (h || m ? m + ' min ' : '') + x + ' s'; };
@@ -190,7 +190,7 @@ export function drawFrio(panel) {
   ctx.fillText('Cámara fría · Rango 2–8 °C', W / 2, 36);
   ctx.fillStyle = bad ? '#ff4040' : '#30ff6a'; ctx.font = `800 120px ${FONT}`; ctx.fillText(v.toFixed(1) + ' °C', W / 2, 150);
   ctx.font = `700 28px ${FONT}`; ctx.fillStyle = S.screens.spoofFrio ? '#ffb020' : '#9fb3c3';
-  ctx.fillText(S.screens.spoofFrio ? 'Lectura del sensor: ' + real.toFixed(1) + ' °C (oculta al SCADA)' : 'Sensor redundante OK', W / 2, 250, W - 30);
+  ctx.fillText(S.screens.spoofFrio ? 'Lectura del sensor: ' + real.toFixed(1) + ' °C (oculta a la consola)' : 'Sensor redundante OK', W / 2, 250, W - 30);
   panel.update();
 }
 // ---------- Presión diferencial del BSL-3 ----------
@@ -239,14 +239,14 @@ export function drawIA(panel) {
   });
   panel.update();
 }
-// ---------- SCADA del BMS (biolab, cadena de frío, HVAC) ----------
+// ---------- Consola del BMS (biolab, cadena de frío, HVAC) ----------
 export function drawSCADA(panel) {
   if (S.screens.ransom) return drawRansom(panel);
   const ctx = panel.ctx, W = panel.w, H = panel.h;
   ctx.fillStyle = '#1e2328'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#2d343b'; ctx.fillRect(0, 0, W, 64);
   ctx.fillStyle = '#e6e6e6'; ctx.font = `700 30px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('SCADA BMS · Biolab · Cadena de frío · HVAC', 24, 33, W - 220);
+  ctx.fillText('Consola BMS · Biolab · Cadena de frío · HVAC', 24, 33, W - 220);
   ctx.textAlign = 'right'; ctx.fillText(new Date().toLocaleTimeString('es-MX'), W - 24, 33);
   const bp = S.screens.bioSpoof ? -45 : S.bio.pressure, fr = S.frio.shown;
   const vals = [
