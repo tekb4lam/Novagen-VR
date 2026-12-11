@@ -55,7 +55,22 @@ scene.getObjectByName('static').children.forEach((o) => {
   if (m && m.isMeshBasicMaterial && m.map) { o.updateMatrixWorld(); detail.push({ o, p: o.getWorldPosition(new THREE.Vector3()) }); }
 });
 let detailT = 0;
+const lastCull = new THREE.Vector3(1e9, 0, 0);
 const propMeshes = []; scene.traverse((m) => { if (m.isInstancedMesh && m.name.startsWith('prop:')) propMeshes.push(m); });
+// utilería: solo se dibujan las copias cercanas (cada 0.3 s se reordena la lista de instancias)
+for (const m of propMeshes) {
+  const n = m.count, all = [], pos = [];
+  for (let i = 0; i < n; i++) { const mt = new THREE.Matrix4(); m.getMatrixAt(i, mt); all.push(mt); pos.push(new THREE.Vector3().setFromMatrixPosition(mt)); }
+  m.userData.inst = { all, pos };
+}
+const PROP_FAR = 30;
+function cullProps(P) {
+  for (const m of propMeshes) {
+    const { all, pos } = m.userData.inst; let k = 0;
+    if (P.y < 8) for (let i = 0; i < all.length; i++) if (Math.hypot(P.x - pos[i].x, P.z - pos[i].z) < PROP_FAR) m.setMatrixAt(k++, all[i]);
+    m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true;
+  }
+}
 // personal fijo por zona
 const staff = [];
 for (const p of W.people) {
@@ -74,7 +89,7 @@ const orPatient = makePerson(scene, 'paciente', W.orPatient.x, W.orPatient.z, W.
   bb.build(scene);
 }
 // ?propsdbg: fila de utilería al sur del edificio para revisar escala y orientación (frente hacia +z)
-if (location.search.includes('propsdbg')) { const { PROPS, propInstances } = await import('./assets.js'); PROPS.forEach((n, i) => propInstances(scene, n, [[-30 + i * 4, 0, 31, 0, 1]])); }
+if (location.search.includes('propsdbg')) { const { PROPS, propInstances } = await import('./assets.js'); PROPS.forEach((n, i) => propInstances(scene, n, [[-40 + (i % 15) * 5.5, 0, i < 15 ? 31 : 26, 0, 1]])); ['enfermeria', 'medico', 'medico'].forEach((r, i) => makePerson(scene, r, 44 + i * 2, 31, 0, { variant: i - 1 })); }
 // equipo intruso del escenario 3 (oculto)
 W.rogue = (() => {
   const g = new THREE.Group(); g.position.set(40.6, 0, -8.1);
@@ -124,7 +139,7 @@ const ctx = {
   orCritical() { incidents.mark(orPatient, 'Paciente: alarma crítica de dosis'); S.kpi.safety++; },
   bioPressure(v) { S.bio.target = v; },
   bioTech() { incidents.bioTech(W.dyn.bioTech); },
-  steam() { bio.acDoor.rotation.y = -1.2; bio.acDoor.position.x += 0.45; incidents.steamBurst(new THREE.Vector3(W.dyn.autoclave.x, 1.1, W.dyn.autoclave.z - 0.3)); },
+  steam() { bio.acDoor.visible = true; bio.acDoor.rotation.y = -1.2; bio.acDoor.position.x += 0.45; incidents.steamBurst(new THREE.Vector3(W.dyn.autoclave.x, 1.1, W.dyn.autoclave.z - 0.3)); },
   agvStrike() { incidents.agvStrike(agv, [3.6, 0.35], [[-14, 0], [1.2, 0.35]]); },
   fwFlash() { W.fwLed.emissive.setHex(0x33ff66); },
   resetAll,
@@ -235,9 +250,10 @@ function tick(dt) {
   fx.sparks.update(dt); fx.mist.update(dt); fx.smoke.update(dt); fx.markers.update(dt); fx.shields.update(dt); fx.flashes.update(dt);
   beacons.update(dt);
   detailT -= dt;
-  if (detailT <= 0) { detailT = 0.3; const P = S.player, far = P.y > 8 ? 0 : 28; for (const d of detail) d.o.visible = Math.hypot(P.x - d.p.x, P.z - d.p.z) < far; for (const m of propMeshes) m.visible = P.y < 8; }
+  if (Math.abs(S.player.x - lastCull.x) + Math.abs(S.player.z - lastCull.z) + Math.abs(S.player.y - lastCull.y) > 3) detailT = 0; // tras un teletransporte
+  if (detailT <= 0) { detailT = 0.3; lastCull.copy(S.player); const P = S.player, far = P.y > 8 ? 0 : 28; for (const d of detail) d.o.visible = Math.hypot(P.x - d.p.x, P.z - d.p.z) < far; cullProps(P); }
   // personas: animación solo cerca; muy lejos (> 62 m desde el mirador, > 45 m en piso) no se dibujan
-  const farP = S.player.y > 8 ? 56 : 45;
+  const farP = S.player.y > 8 ? 48 : 34;
   for (const w of staff) { const dd = Math.hypot(S.player.x - w.root.position.x, S.player.z - w.root.position.z); w.root.visible = dd < farP; if (dd < 40) w.update(dt, S.t, S.alarm && !w.seated ? 'alarm' : w._mode); }
   for (const p of patients) { const dd = Math.hypot(S.player.x - p.w.root.position.x, S.player.z - p.w.root.position.z); p.w.root.visible = dd < farP; if (dd < 25) p.w.update(dt, S.t, 'idle'); }
   orPatient.update(dt, S.t, 'idle');

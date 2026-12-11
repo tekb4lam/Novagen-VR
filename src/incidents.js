@@ -32,7 +32,7 @@ export class Incidents {
     this.ctx.audio.crash(at);
     for (let i = 0; i < 14; i++) this.ctx.fx.smoke.emit(_v.set(at.x + (Math.random() - 0.5) * 3, at.y + Math.random() * 1.5, at.z - Math.random() * 2), 0xdfe6ea, 2.6, 8, 0.7);
     this.steaming = at.clone();
-    if (this.tech) { const w = this.tech; setTimeout(() => { if (this.tech !== w) return; w.knockdown(at.x, at.z, 1.4, 0.6, 0.25); this.injured(w, 'Técnico de biolab lesionado', 'bio'); }, 150); }
+    if (this.tech) { const w = this.tech; w.knockdown(at.x, at.z, 1.4, 0.6, 0.25); this.injured(w, 'Técnico de biolab lesionado', 'bio'); }
   }
   // ---------- AGV contra camillero ----------
   agvStrike(agv, porterAt, route) {

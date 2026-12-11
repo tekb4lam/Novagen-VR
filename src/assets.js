@@ -16,6 +16,7 @@ const MODELS = {
 // Para NovaGen: el SOC usa los analistas de Meshy; el personal clínico usa el personaje Mixamo con uniforme pintado
 // (si generas rol_enfermeria.glb, rol_medico.glb, etc., agrégalos aquí como roles y se usan en automático).
 export const ROLE_FILES = {
+  enfermeria: ['rol_enfermera.glb'], medico: ['rol_medico.glb', 'rol_medica.glb'],
   mantenimiento: ['rol_mantenimiento.glb'], sala: ['rol_sala_control_1.glb', 'rol_sala_control_2.glb'], oficina: ['rol_oficina.glb'], supervisor: ['rol_supervisor.glb'],
 };
 // Si falta un rol se usa otro (p. ej. sin rol_linea.glb los operarios de línea usan a Paco de mantenimiento).
@@ -24,8 +25,19 @@ const ROLE_FALLBACK = { oficina: 'supervisor' };
 const MACHINES = { rack: 'rack_servidores.glb', tablero: 'tablero_plc.glb' };
 // Utilería y equipos de terceros (Poly Haven CC0 y Sketchfab CC-BY, ver CREDITOS.md) en assets/models/props/.
 // Se fusionan por material y se dibujan instanciados: una llamada de dibujo por material sin importar cuántas copias haya.
-export const PROPS = ['silla_ruedas', 'planta', 'planta2', 'extintor', 'reloj', 'sillon', 'sofa', 'microscopio', 'laptop', 'camara', 'escritorio'];
+export const PROPS = ['silla_ruedas', 'planta', 'planta2', 'extintor', 'reloj', 'sillon', 'sofa', 'microscopio', 'laptop', 'camara', 'escritorio',
+  // Sketchfab (CC-BY)
+  'ambulancia_sk', 'mesa_qx_sk', 'cortina_monitor_sk', 'suero_sk', 'silla_espera_sk', 'carro_medico_sk', 'autoclave_sk', 'negatoscopio_sk', 'incubadora_sk', 'desfibrilador_sk', 'anestesia_sk',
+  // Meshy AI (propios)
+  'cabina_bioseguridad_m', 'analizador_la_m', 'autoclave_puerta_m'];
 export const PROPS_OPT = [];
+// Ajuste de escala y orientación por modelo (cada fuente usa unidades y ejes distintos):
+// h = altura final en metros, len = largo mayor en metros, rx/ry = giro de corrección; se centra en x/z y se apoya en el piso.
+export const PROP_FIT = {
+  ambulancia_sk: { len: 5.6 }, camilla_sk: { h: 0.95 }, cortina_monitor_sk: { h: 2.4 }, suero_sk: { h: 1.95 }, mesa_qx_sk: { h: 3.05 },
+  carro_medico_sk: { h: 0.95 }, silla_espera_sk: { h: 0.85 }, autoclave_sk: { h: 1.75 }, desfibrilador_sk: { h: 0.42 }, anestesia_sk: { h: 1.45 },
+  incubadora_sk: { h: 1.8 }, cabina_bioseguridad_m: { h: 2.1 }, analizador_la_m: { h: 1.35 }, autoclave_puerta_m: { h: 1.9, rx: -Math.PI / 2 }, negatoscopio_sk: { keep: true },
+};
 const TEX = ['floor', 'wall', 'panel', 'tile', 'plaster'];
 
 export async function loadAssets(renderer, onProgress) {
@@ -49,7 +61,7 @@ export async function loadAssets(renderer, onProgress) {
     files.forEach((f, i) => jobs.push(gl.loadAsync(BASE + 'models/' + f).then((g) => (variants[role][i] = g)).catch(() => {})));
   }
   A.props = {};
-  for (const k of [...PROPS, ...PROPS_OPT]) jobs.push(gl.loadAsync(BASE + 'models/props/' + k + '.glb').then((g) => (A.props[k] = prepProp(g.scene))).catch(() => { if (!PROPS_OPT.includes(k)) console.warn('Falta prop', k); }));
+  for (const k of [...PROPS, ...PROPS_OPT]) jobs.push(gl.loadAsync(BASE + 'models/props/' + k + '.glb').then((g) => (A.props[k] = prepProp(g.scene, PROP_FIT[k]))).catch(() => { if (!PROPS_OPT.includes(k)) console.warn('Falta prop', k); }));
   for (const [k, f] of Object.entries(MACHINES)) jobs.push(gl.loadAsync(BASE + 'models/' + f).then((g) => (A.mach[k] = prepMachine(g.scene))).catch(() => {}));
   jobs.push(new RGBELoader(mgr).loadAsync(BASE + 'textures/env.hdr').then((h) => {
     const pm = new THREE.PMREMGenerator(renderer);
@@ -105,7 +117,7 @@ export function pbr(name, tile = 2, extra = {}) {
 
 
 // ---------------- Utilería: fusiona por material (atributos cuantizados → Float32 antes de transformar) ----------------
-function prepProp(scene) {
+function prepProp(scene, fit) {
   scene.updateMatrixWorld(true);
   const groups = new Map();
   scene.traverse((o) => {
@@ -125,7 +137,7 @@ function prepProp(scene) {
     m.envMapIntensity = 0.7;
     // sin transmisión (obliga a dibujar la escena dos veces) ni doble cara en piezas opacas
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.35; m.depthWrite = false; }
-    if (!m.transparent && !(m.alphaTest > 0) && !m.alphaMap) m.side = THREE.FrontSide;
+    if (!fit && !m.transparent && !(m.alphaTest > 0) && !m.alphaMap) m.side = THREE.FrontSide; // los de Sketchfab/Meshy conservan su doble cara (cortinas, láminas)
     if (!groups.has(m)) groups.set(m, []);
     groups.get(m).push(g);
   });
@@ -137,6 +149,15 @@ function prepProp(scene) {
     if (geo) parts.push({ geo, mat });
   }
   const box = new THREE.Box3(); parts.forEach((p) => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); });
+  if (fit && !fit.keep) {
+    const m = new THREE.Matrix4();
+    if (fit.rx || fit.ry) { m.makeRotationFromEuler(new THREE.Euler(fit.rx || 0, fit.ry || 0, 0)); parts.forEach((p) => p.geo.applyMatrix4(m)); box.makeEmpty(); parts.forEach((p) => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }); }
+    const sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const k = fit.h ? fit.h / sz.y : fit.len ? fit.len / Math.max(sz.x, sz.z) : 1;
+    m.makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+    parts.forEach((p) => { p.geo.applyMatrix4(m); p.geo.computeBoundingBox(); p.geo.computeBoundingSphere(); });
+    box.makeEmpty(); parts.forEach((p) => box.union(p.geo.boundingBox));
+  }
   return { parts, box };
 }
 // Coloca copias de una utilería: lista de [x, y, z, rotY, escala]. Devuelve los InstancedMesh (o null si falta el modelo).
@@ -153,3 +174,12 @@ export function propInstances(root, name, list) {
   });
 }
 export function propSize(name) { const P = A.props && A.props[name]; return P ? P.box.getSize(new THREE.Vector3()) : null; }
+// Copia móvil de una utilería (ambulancia, camilla): grupo con mallas que comparten geometría y material.
+export function propGroup(name) {
+  const P = A.props && A.props[name];
+  if (!P) return null;
+  const g = new THREE.Group();
+  for (const { geo, mat } of P.parts) g.add(new THREE.Mesh(geo, mat));
+  return g;
+}
+export const hasProp = (name) => !!(A.props && A.props[name]);

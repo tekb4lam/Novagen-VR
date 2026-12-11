@@ -18,9 +18,9 @@ Todos son de uso no comercial con su crédito en `CREDITOS.md`.
 | `camara.glb` | Cámaras de seguridad en pasillo y zonas | security_camera_02 |
 | `laptop.glb` | Disponible para el equipo del atacante | classic_laptop |
 
-## 2. Encontrados en Sketchfab (CC-BY) — pendientes de tu token
+## 2. Sketchfab (CC-BY) — integrados en la v4
 
-Se descargan con `SKETCHFAB_TOKEN=… python3 tools/sketchfab_dl.py` (ver la lista completa en ese archivo).
+Descargados con `SKETCHFAB_TOKEN=… python3 tools/sketchfab_dl.py`. Integrados: ambulancia, mesa quirúrgica, cortinas con monitor, suero, bancadas, carros, esterilizador, negatoscopio, incubadora y desfibrilador. Descartados: la camilla (sin colchón; se queda la procedural), la máquina de anestesia (muy simple) y los dos personajes (la optimización les quita el esqueleto; se usan los de Meshy).
 
 | Clave | Modelo | Autor | Triángulos |
 |---|---|---|---|
@@ -46,7 +46,11 @@ Otra fuente CC0 compatible: **Quaternius · Ultimate Animated Character Pack** t
 `Doctor_Male_Young/Old` animados, pero Google Drive bloquea la descarga automática por cuota. Se puede bajar a mano desde
 https://quaternius.com/packs/ultimatedanimatedcharacter.html (carpeta glTF) y dejarlos en tu carpeta del proyecto.
 
-## 3. Para generar en Meshy AI
+## 3. Meshy AI
+
+**Ya integrados (v4):** `rol_enfermera`, `rol_medico`, `rol_medica`, `cabina_bioseguridad`, `analizador_la` y `autoclave_puerta`.
+
+**Pendientes:**
 
 **Personas:** pose A, texturizado, auto-rig de Meshy, exporta **GLB con esqueleto Mixamo** e incluye *Idle*, *Walking* y, si se
 puede, *Sitting/Typing*. Objetivo 10–20 mil triángulos y texturas de 1024 px. El código acomoda la cadera sobre la silla

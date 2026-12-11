@@ -2,16 +2,20 @@ import * as THREE from 'three';
 import { B, SITE, CORR, R, ROOMS, PLATFORM, ZONES, TUBE_Y } from './config.js';
 import { Batcher, G, M, CanvasPanel, makeSign, emissiveMat, FONT, roundRect } from './util.js';
 import { S } from './state.js';
-import { A, pbr, machine, propInstances } from './assets.js';
+import { A, pbr, machine, propInstances, hasProp } from './assets.js';
 import { mats, chair, keyboard, monitor, officeScreens, rackTexture } from './interiors.js';
 import * as E from './equipment.js';
 
 // Hospital NovaGen: un nivel, 128 x 56 m, muros a escala real (plafón a 3.2 m), pasillo principal E-O de 4 m.
 const CH = B.ch, T = 0.15, DOOR_H = 2.2;
 const TRIMS = {};
+const IVS = [];
+// poste de suero: modelo de Sketchfab instanciado si está, si no el procedural
+function iv(sb, x, z) { if (hasProp('suero_sk')) IVS.push([x, 0, z, (x * 7.3) % 6.28]); else E.ivPole(sb, x, z, true); }
 const rp = (r) => ({ cx: (r.x0 + r.x1) / 2, cz: (r.z0 + r.z1) / 2, w: r.x1 - r.x0, d: r.z1 - r.z0 });
 
 export function buildWorld(scene) {
+  IVS.length = 0;
   const W = { nodes: {}, zoneSigns: {}, screens: {}, people: [], dyn: {}, beaconPos: [], bedside: [], patients: [] };
   const sb = new Batcher();
   const root = new THREE.Group(); root.name = 'static';
@@ -221,7 +225,8 @@ function buildUrgencias(W, sb, root, { wallX, wallZ, e, im }) {
   const k = new CanvasPanel(400, 512, 0.55); k.mesh.position.set(28.6, 1.55, -4.09); k.mesh.rotation.set(-0.15, 0, 0); root.add(k.mesh);
   W.screens.kiosk = k; W.nodes.kiosk = new THREE.Vector3(28.6, 1.4, -4.2);
   // sala de espera
-  for (const z of [-5.4, -7.2, -9.0]) E.waitingChairs(sb, 36, z, 8, Math.PI, z === -7.2 ? e.seatOr : e.seat);
+  if (hasProp('silla_espera_sk')) W.dyn.benches = [-5.4, -7.2, -9.0].flatMap((z) => [[34.77, 0, z, Math.PI / 2], [37.23, 0, z, Math.PI / 2]]);
+  else for (const z of [-5.4, -7.2, -9.0]) E.waitingChairs(sb, 36, z, 8, Math.PI, z === -7.2 ? e.seatOr : e.seat);
   W.people.push({ outfit: 'visitor', x: 34.13, z: -7.2, yaw: Math.PI, seated: true }, { outfit: 'patient', x: 37.85, z: -5.4, yaw: Math.PI, seated: true }, { outfit: 'visitor', x: 35.37, z: -9.0, yaw: Math.PI, seated: true, variant: 1 });
   const tvU = panelAt(root, 768, 432, 1.6, 36, 2.3, -11.55, 0); W.screens.tvUrg = tvU;
   frameFor(sb, im.bezel, 36, 2.3, -11.55, 0, 1.6, 0.9); sb.box(0.06, 0.4, 0.06, e.steel, 36, 3.0, -11.62);
@@ -230,16 +235,16 @@ function buildUrgencias(W, sb, root, { wallX, wallZ, e, im }) {
   // cubículos de triage con cortinas (pared norte)
   for (let i = 0; i < 7; i++) {
     const x0 = 15.2 + i * 3.8, x1 = x0 + 3.6, cx = (x0 + x1) / 2;
-    E.curtainBay(sb, x0, x1, -27.8, -22.2, 0.55);
+    const curtModel = hasProp('cortina_monitor_sk');
+    if (curtModel) (W.dyn.curtains = W.dyn.curtains || []).push([cx, 0, -25.3, 0]); else E.curtainBay(sb, x0, x1, -27.8, -22.2, 0.55);
     E.bed(sb, cx, -25.6, 0, { patient: i % 3 !== 2 });
-    E.ivPole(sb, cx + 1.0, -26.6, true);
-    const p = new CanvasPanel(256, 192, 0.42);
-    W.bedside.push({ panel: p, mesh: E.vitalsMount(sb, root, cx - 0.9, 1.7, -27.6, 0, p.mat), idx: W.bedside.length, zone: 'urg' });
-    if (i % 3 !== 2) W.patients.push({ x: cx, z: -25.6 + 0.85, yaw: 0, y: 0.72, zone: 'urg', bay: i, bed: W.bedside.length - 1 });
+    iv(sb, cx + 1.0, -26.6);
+    if (!curtModel) { const p = new CanvasPanel(256, 192, 0.42); W.bedside.push({ panel: p, mesh: E.vitalsMount(sb, root, cx - 0.9, 1.7, -27.6, 0, p.mat), idx: W.bedside.length, zone: 'urg' }); }
+    if (i % 3 !== 2) W.patients.push({ x: cx, z: -25.6 + 0.85, yaw: 0, y: 0.72, zone: 'urg', bay: i, bed: curtModel ? -1 : W.bedside.length - 1 });
   }
   W.people.push({ outfit: 'doctor', x: 20.6, z: -23.6, yaw: Math.PI, mode: 'work' }, { outfit: 'nurse', x: 28.6, z: -23.4, yaw: Math.PI - 0.3, mode: 'work' }, { outfit: 'nurse', x: 39.6, z: -23.5, yaw: Math.PI + 0.2 });
   // sala de choque / reanimación junto al acceso de ambulancias
-  E.bed(sb, 59.5, -20.5, Math.PI / 2, {}); E.ivPole(sb, 60.6, -22, true);
+  E.bed(sb, 59.5, -20.5, Math.PI / 2, {}); iv(sb, 60.6, -22);
   const shockP = new CanvasPanel(256, 192, 0.42);
   W.bedside.push({ panel: shockP, mesh: E.vitalsMount(sb, root, 63.7, 1.7, -21.5, -Math.PI / 2, shockP.mat), idx: W.bedside.length, zone: 'urg' });
   const bay = makeSign(['REANIMACIÓN'], 2.4, { w: 1024, h: 200, bg: '#b3121f', sizes: [110] }); bay.position.set(63.85, 2.6, -20.5); bay.rotation.y = -Math.PI / 2; root.add(bay);
@@ -276,11 +281,11 @@ function buildEnfermeria(W, sb, root, { e, im }) {
   const t = makeSign(['CENTRAL DE MONITOREO'], 3.2, { w: 1024, h: 160, bg: '#0f3b5f', sizes: [90] });
   t.position.set(11.5, 3.0, 15.75); t.rotation.y = Math.PI; root.add(t);
   // carro de medicamentos y punto de entrega del AGV
-  sb.box(0.6, 1.0, 0.9, e.blue, 6.3, 0.5, 5.6); sb.box(0.62, 0.04, 0.92, e.white, 6.3, 1.02, 5.6);
+  if (!hasProp('carro_medico_sk')) { sb.box(0.6, 1.0, 0.9, e.blue, 6.3, 0.5, 5.6); sb.box(0.62, 0.04, 0.92, e.white, 6.3, 1.02, 5.6); }
   const dk = makeSign(['ENTREGA AGV · FARMACIA'], 1.8, { w: 1024, h: 160, bg: '#2e9d6a', sizes: [80] }); dk.position.set(4.12, 2.0, 6.5); dk.rotation.y = Math.PI / 2; root.add(dk);
   sb.add(G.plane, new THREE.MeshLambertMaterial({ color: 0x2e9d6a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 9, 0.015, 6.5, -Math.PI / 2, 0, 0, 1.4, 1.8, 1);
   // sala de espera familiar al fondo
-  E.waitingChairs(sb, 11.5, 24.5, 6, Math.PI, null);
+  if (hasProp('silla_espera_sk')) (W.dyn.benches = W.dyn.benches || []).push([10.6, 0, 24.5, Math.PI / 2], [13.06, 0, 24.5, Math.PI / 2]); else E.waitingChairs(sb, 11.5, 24.5, 6, Math.PI, null);
   W.people.push({ outfit: 'visitor', x: 10.57, z: 24.5, yaw: Math.PI, seated: true, variant: 2 });
 }
 
@@ -302,7 +307,7 @@ function buildHabitaciones(W, sb, root, { wallX, wallZ, e, plaster }) {
     const bx = rx + 4.6;
     const occ = occupied[idx];
     E.bed(sb, bx, bz, ry, { patient: occ });
-    E.ivPole(sb, bx - 0.9, bz + (N ? -0.6 : 0.6), true);
+    iv(sb, bx - 0.9, bz + (N ? -0.6 : 0.6));
     // baño
     const bz0 = N ? rowN.z1 - 3.2 : rowS.z0, bz1 = N ? rowN.z1 : rowS.z0 + 3.2;
     sb.box(2.6, CH, 0.12, plaster, rx + w - 1.3, CH / 2, N ? bz0 : bz1); sb.box(0.12, CH, 3.2, plaster, rx + w - 2.6, CH / 2, (bz0 + bz1) / 2);
@@ -335,12 +340,11 @@ function buildQuirofano(W, sb, root, { wallX, wallZ, glassX, e }) {
   // sala quirúrgica 12 x 12 m con ventana de observación al pasillo de acceso
   glassX(-32, -20, 8, [[-27, -25]], 1.0, 2.2);
   wallX(-32, -20, 20); wallZ(8, 20, -32); wallZ(8, 20, -20);
-  E.orTable(sb, -26, 14.2, 0);
-  E.surgicalLamp(sb, -26, 14.2, CH);
+  if (!hasProp('mesa_qx_sk')) { E.orTable(sb, -26, 14.2, 0); E.surgicalLamp(sb, -26, 14.2, CH); }
   const orMon = new CanvasPanel(256, 192, 0.42);
   E.anesthesia(sb, root, -26.2, 11.7, 0, orMon.mat);
   W.screens.orMon = orMon;
-  E.ivPole(sb, -24.9, 12.6, true);
+  iv(sb, -24.9, 12.6);
   W.nodes.bomba = new THREE.Vector3(-24.9, 1.3, 12.6);
   // mesa de instrumental y monitores en brazo
   sb.box(1.2, 0.05, 0.6, e.steel, -24.4, 0.95, 16.6); sb.cyl(0.02, 0.9, e.chrome, -24.4, 0.47, 16.6);
@@ -387,8 +391,13 @@ function buildLab(W, sb, root, { e, im }) {
   W.dyn.labTrack = { cx: 3, cz: -12, rx: 5.2, rz: 1.6 };
   sb.box(11, 0.9, 3.8, e.bench, 3, 0.45, -12); sb.box(11.2, 0.04, 4, e.benchTop, 3, 0.92, -12);
   const ls = new CanvasPanel(256, 192, 0.34);
-  E.analyzer(sb, root, -1.5, -15.2, 0, 2.0, 1.6, 1.0, ls.mat); E.analyzer(sb, root, 2.5, -15.2, 0, 2.4, 1.7, 1.0, null); E.analyzer(sb, root, 6.8, -15.2, 0, 2.0, 1.6, 1.0, null);
-  E.analyzer(sb, root, 9.6, -12, -Math.PI / 2, 1.4, 1.3, 0.9, null);
+  if (hasProp('analizador_la_m')) {
+    W.dyn.analyzers = [[-1.5, 0, -15.3, 0], [2.5, 0, -15.3, 0], [6.8, 0, -15.3, 0], [9.75, 0, -12, -Math.PI / 2]];
+    ls.mesh.position.set(-0.3, 1.55, -14.6); root.add(ls.mesh);
+  } else {
+    E.analyzer(sb, root, -1.5, -15.2, 0, 2.0, 1.6, 1.0, ls.mat); E.analyzer(sb, root, 2.5, -15.2, 0, 2.4, 1.7, 1.0, null); E.analyzer(sb, root, 6.8, -15.2, 0, 2.0, 1.6, 1.0, null);
+    E.analyzer(sb, root, 9.6, -12, -Math.PI / 2, 1.4, 1.3, 0.9, null);
+  }
   W.screens.analyzer = ls;
   // bancos con microscopios en el muro norte
   E.labBench(sb, -7, 12, -27.2, 0.8, true);
@@ -416,12 +425,12 @@ function buildBio(W, sb, root, { wallX, wallZ, glassZ, e }) {
   glassZ(12, 27.85, -44, [], 0.9, 2.6);
   W.dyn.airlock = [{ x: -48, z: 8 }, { x: -48, z: 12 }];
   // cabinas de bioseguridad (muro oeste) y autoclave de doble puerta (muro sur)
-  for (const z of [15.5, 19.5, 23.5]) E.bsc(sb, -61.3, z, Math.PI / 2);
-  E.autoclave(sb, -48.2, 26.9, Math.PI);
+  if (hasProp('cabina_bioseguridad_m')) W.dyn.bscs = [15.5, 19.5, 23.5].map((z) => [-61.4, 0, z, Math.PI / 2]); else for (const z of [15.5, 19.5, 23.5]) E.bsc(sb, -61.3, z, Math.PI / 2);
+  if (hasProp('autoclave_puerta_m')) W.dyn.acModel = [-48.2, 0, 27.15, Math.PI]; else E.autoclave(sb, -48.2, 26.9, Math.PI);
   W.dyn.autoclave = { x: -48.2, z: 26.9 - 0.76, door: new THREE.Vector3(-48.2, 1.0, 26.1) };
   E.labBench(sb, -56, -48, 16.0, 0.8, true);
   // incubadoras y congeladores
-  for (const x of [-46.2, -45.3]) { sb.box(0.8, 1.9, 0.8, e.white, x, 0.95, 26.9); sb.box(0.6, 1.5, 0.02, e.glass, x, 1.05, 26.49); }
+  if (!hasProp('incubadora_sk')) for (const x of [-46.2, -45.3]) { sb.box(0.8, 1.9, 0.8, e.white, x, 0.95, 26.9); sb.box(0.6, 1.5, 0.02, e.glass, x, 1.05, 26.49); }
   // ductos de extracción HVAC sobre el plafón (visibles desde la vista elevada)
   sb.box(16, 0.6, 0.9, e.hvac, -53, CH + 0.5, 20); sb.box(0.9, 0.6, 14, e.hvac, -45.5, CH + 0.5, 15);
   sb.cyl(0.5, 0.8, e.hvac, -61.5, CH + 0.6, 20);
@@ -620,6 +629,18 @@ export function drawZoneSign(W, id) {
 export function buildProps(W, root) {
   const P = (n, l) => propInstances(root, n, l);
   P('sillon', W.dyn.armchairs || []);
+  P('suero_sk', IVS);
+  P('silla_espera_sk', W.dyn.benches || []);
+  P('cortina_monitor_sk', W.dyn.curtains || []);
+  P('carro_medico_sk', [[6.3, 0, 5.6, Math.PI / 2], [-23.6, 0, 17.6, 0], [42.4, 0, -21.4, 0.3], [21.2, 0, 13.2, Math.PI / 2], [50.2, 0, 14.6, -Math.PI / 2]]);
+  P('mesa_qx_sk', [[-26, 0, 14.2, 0]]);
+  P('analizador_la_m', W.dyn.analyzers || []);
+  P('cabina_bioseguridad_m', W.dyn.bscs || []);
+  if (W.dyn.acModel) P('autoclave_puerta_m', [W.dyn.acModel]);
+  P('incubadora_sk', [[-45.5, 0, 26.95, Math.PI / 2]]);
+  P('autoclave_sk', [[-38.6, 0, 3.4, 0], [-37.0, 0, 3.4, 0]]);
+  P('negatoscopio_sk', [[63.83, 0.85, -24.2, -Math.PI / 2], [-31.85, 0.85, 14.2, Math.PI / 2]]);
+  P('desfibrilador_sk', [[20.5, 1.1, -1.85, 0], [-35, 1.1, 1.85, Math.PI], [12.5, 1.1, 2.15, 0]]);
   P('silla_ruedas', [...(W.dyn.wheelchairs || []), [56.8, 0, -26.6, -0.4], [61.8, 0, 3.0, Math.PI]]);
   P('microscopio', [...(W.dyn.microscopes || []), [-50.5, 0.9, 16.0, Math.PI], [-54.5, 0.9, 16.0, Math.PI]]);
   P('escritorio', [W.dyn.biomedDesk || [-8.5, 0, 21.5, 0]]);

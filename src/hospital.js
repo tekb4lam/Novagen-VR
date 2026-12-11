@@ -4,6 +4,7 @@ import { G, M, P, mergeColored, rand, clamp, smooth, makeSign, emissiveMat, FONT
 import { S } from './state.js';
 import { makePerson } from './people.js';
 import * as E from './equipment.js';
+import { propGroup, hasProp } from './assets.js';
 
 // Procesos hospitalarios animados y encadenados: ambulancia → urgencias, tubo neumático → laboratorio,
 // farmacia (robot dispensador) → AGV → central de enfermería, banda de muestras del laboratorio,
@@ -20,6 +21,7 @@ function polyAt(pts, d) {
   }
   const a = pts[pts.length - 1]; return { x: a[0], z: a[1], yaw: 0 };
 }
+export const AMB_RY = -Math.PI / 2; // orientación del modelo de ambulancia (frente hacia +z local)
 const angLerp = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; };
 
 // ================= Ambulancia y camilla =================
@@ -27,7 +29,14 @@ export class Ambulance {
   constructor(scene, W) {
     this.scene = scene; this.W = W;
     this.g = E.ambulanceMesh(); scene.add(this.g);
-    this.str = E.stretcherMesh(); scene.add(this.str);
+    const am = propGroup('ambulancia_sk');
+    if (am) { // modelo de Sketchfab: se queda la barra de luces procedural y se oculta la carrocería simple
+      this.g.children.forEach((c) => { if (!this.g.userData.lights.includes(c)) c.visible = false; });
+      am.rotation.y = AMB_RY; this.g.add(am);
+      this.g.userData.lights.forEach((l) => (l.position.y = 2.62));
+    }
+    this.str = E.stretcherMesh(); // la camilla procedural (colchón y cobija) se ve mejor con el paciente que el modelo de carro
+    scene.add(this.str);
     this.patient = makePerson(scene, 'paciente', 0, 0, 0, { outfit: 'patient', lying: 0.84 });
     this.medics = [makePerson(scene, 'paramedico', 0, 0, 0, { outfit: 'paramedic' }), makePerson(scene, 'paramedico', 0, 0, 0, { outfit: 'paramedic' })];
     this.P = W.dyn.stretcherPath; this.PL = polyLen(this.P);
@@ -66,7 +75,7 @@ export class Ambulance {
     this.medics.forEach((m) => (m.root.visible = sVis));
     if (sVis) {
       this.str.position.set(sx, 0, sz); this.str.rotation.y = syaw;
-      if (this.patient.root.visible) { this.patient.root.position.set(sx + Math.sin(syaw) * 0.85, 0.84, sz + Math.cos(syaw) * 0.85); this.patient.root.rotation.y = syaw + Math.PI; }
+      if (this.patient.root.visible) { this.patient.root.position.set(sx + Math.sin(syaw) * 0.85, 0.84, sz + Math.cos(syaw) * 0.85); this.patient.root.rotation.y = syaw; }
       const fx = Math.sin(syaw), fz = Math.cos(syaw), rx = Math.cos(syaw), rz = -Math.sin(syaw);
       const off = medicMode === 'work' ? [[-0.9, 0.2, Math.PI / 2], [0.9, -0.3, -Math.PI / 2]] : [[0, -1.45, 0], [0.75, 0.6, 0]];
       this.medics.forEach((m, i) => {
@@ -242,6 +251,7 @@ export class BioLab {
     });
     const ac = W.dyn.autoclave;
     this.acDoor = new THREE.Mesh(G.box, e.steel); this.acDoor.scale.set(1.0, 1.4, 0.08); this.acDoor.position.set(ac.x, 1.0, ac.z - 0.04); scene.add(this.acDoor);
+    this.acDoorIdle = !hasProp('autoclave_puerta_m'); this.acDoor.visible = this.acDoorIdle; // el modelo de Meshy ya trae su puerta
     this.acPos = new THREE.Vector3(ac.x, 1.0, ac.z - 0.3);
     this.t = 0;
   }
@@ -259,7 +269,7 @@ export class BioLab {
       this.fx.mist.emit(_v.set(-48 + rand(-0.6, 0.6), rand(0.3, 2.2), 9 + rand(-1, 1)), 2, new THREE.Color(0.85, 0.85, 0.55), 1.4, 0.5, new THREE.Vector3(0, 0.1, -1.2), 3);
     }
   }
-  reset() { for (const d of this.doors) { d.open = 0; d.g.position.x = d.x; } }
+  reset() { for (const d of this.doors) { d.open = 0; d.g.position.x = d.x; } this.acDoor.visible = this.acDoorIdle; }
 }
 
 // ================= IA local: núcleo holográfico y agentes =================
@@ -328,7 +338,7 @@ export class Walkers {
       { outfit: 'porter', a: [-6, 13], b: [-6, 4], sp: 1.0 },
       { outfit: 'nurse', a: [22, 13], b: [60, 13], sp: 1.05 },
     ];
-    this.w = list.map((o, i) => ({ ...o, k: i * 0.31, dir: 1, p: makePerson(scene, 'caminante', o.a[0], o.a[1], 0, { outfit: o.outfit, variant: i }) }));
+    this.w = list.map((o, i) => ({ ...o, k: i * 0.31, dir: 1, p: makePerson(scene, o.outfit === 'nurse' ? 'enfermeria' : o.outfit === 'doctor' ? 'medico' : 'caminante', o.a[0], o.a[1], 0, { outfit: o.outfit, variant: i }) }));
   }
   update(dt, t) {
     for (const w of this.w) {
