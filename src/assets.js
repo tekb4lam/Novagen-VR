@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Recursos externos (carpeta ./assets junto a index.html). Si algo falla, la planta usa los modelos procedurales.
 export const A = { ok: false, tex: {} };
@@ -21,6 +22,10 @@ export const ROLE_FILES = {
 const ROLE_FALLBACK = { oficina: 'supervisor' };
 // Equipos generados con Meshy AI (malla única texturizada). Si falta alguno se usa la versión procedural.
 const MACHINES = { rack: 'rack_servidores.glb', tablero: 'tablero_plc.glb' };
+// Utilería y equipos de terceros (Poly Haven CC0 y Sketchfab CC-BY, ver CREDITOS.md) en assets/models/props/.
+// Se fusionan por material y se dibujan instanciados: una llamada de dibujo por material sin importar cuántas copias haya.
+export const PROPS = ['silla_ruedas', 'planta', 'planta2', 'extintor', 'reloj', 'sillon', 'sofa', 'microscopio', 'laptop', 'camara', 'escritorio'];
+export const PROPS_OPT = [];
 const TEX = ['floor', 'wall', 'panel', 'tile', 'plaster'];
 
 export async function loadAssets(renderer, onProgress) {
@@ -43,6 +48,8 @@ export async function loadAssets(renderer, onProgress) {
     variants[role] = [];
     files.forEach((f, i) => jobs.push(gl.loadAsync(BASE + 'models/' + f).then((g) => (variants[role][i] = g)).catch(() => {})));
   }
+  A.props = {};
+  for (const k of [...PROPS, ...PROPS_OPT]) jobs.push(gl.loadAsync(BASE + 'models/props/' + k + '.glb').then((g) => (A.props[k] = prepProp(g.scene))).catch(() => { if (!PROPS_OPT.includes(k)) console.warn('Falta prop', k); }));
   for (const [k, f] of Object.entries(MACHINES)) jobs.push(gl.loadAsync(BASE + 'models/' + f).then((g) => (A.mach[k] = prepMachine(g.scene))).catch(() => {}));
   jobs.push(new RGBELoader(mgr).loadAsync(BASE + 'textures/env.hdr').then((h) => {
     const pm = new THREE.PMREMGenerator(renderer);
@@ -96,3 +103,53 @@ export function pbr(name, tile = 2, extra = {}) {
   return m;
 }
 
+
+// ---------------- Utilería: fusiona por material (atributos cuantizados → Float32 antes de transformar) ----------------
+function prepProp(scene) {
+  scene.updateMatrixWorld(true);
+  const groups = new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.geometry, g = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv']) {
+      const a = src.attributes[k]; if (!a) continue;
+      const n = a.itemSize, f = new Float32Array(a.count * n);
+      for (let i = 0; i < a.count; i++) { f[i * n] = a.getX(i); f[i * n + 1] = a.getY(i); if (n > 2) f[i * n + 2] = a.getZ(i); }
+      g.setAttribute(k, new THREE.BufferAttribute(f, n));
+    }
+    if (src.index) g.setIndex(Array.from(src.index.array));
+    if (!g.attributes.normal) g.computeVertexNormals();
+    g.applyMatrix4(o.matrixWorld);
+    const m = o.material;
+    if (m.map) { m.map.anisotropy = 4; }
+    m.envMapIntensity = 0.7;
+    // sin transmisión (obliga a dibujar la escena dos veces) ni doble cara en piezas opacas
+    if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.35; m.depthWrite = false; }
+    if (!m.transparent && !(m.alphaTest > 0) && !m.alphaMap) m.side = THREE.FrontSide;
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(g);
+  });
+  const parts = [];
+  for (const [mat, gs] of groups) {
+    const keys = Object.keys(gs[0].attributes);
+    gs.forEach((g) => keys.forEach((k) => { if (!g.attributes[k]) { const n = k === 'uv' ? 2 : 3; g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * n), n)); } }));
+    const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0];
+    if (geo) parts.push({ geo, mat });
+  }
+  const box = new THREE.Box3(); parts.forEach((p) => { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); });
+  return { parts, box };
+}
+// Coloca copias de una utilería: lista de [x, y, z, rotY, escala]. Devuelve los InstancedMesh (o null si falta el modelo).
+const _pd = new THREE.Object3D();
+export function propInstances(root, name, list) {
+  const P = A.props && A.props[name];
+  if (!P || !list.length) return null;
+  return P.parts.map(({ geo, mat }) => {
+    const im = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach(([x, y, z, ry = 0, s = 1], i) => { _pd.position.set(x, y, z); _pd.rotation.set(0, ry, 0); _pd.scale.setScalar(s); _pd.updateMatrix(); im.setMatrixAt(i, _pd.matrix); });
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.name = 'prop:' + name;
+    root.add(im);
+    return im;
+  });
+}
+export function propSize(name) { const P = A.props && A.props[name]; return P ? P.box.getSize(new THREE.Vector3()) : null; }

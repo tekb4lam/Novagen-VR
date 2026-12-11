@@ -55,6 +55,7 @@ scene.getObjectByName('static').children.forEach((o) => {
   if (m && m.isMeshBasicMaterial && m.map) { o.updateMatrixWorld(); detail.push({ o, p: o.getWorldPosition(new THREE.Vector3()) }); }
 });
 let detailT = 0;
+const propMeshes = []; scene.traverse((m) => { if (m.isInstancedMesh && m.name.startsWith('prop:')) propMeshes.push(m); });
 // personal fijo por zona
 const staff = [];
 for (const p of W.people) {
@@ -72,6 +73,8 @@ const orPatient = makePerson(scene, 'paciente', W.orPatient.x, W.orPatient.z, W.
   for (const p of patients) bb.box(0.95, 0.2, 1.25, emats().blanket, p.x - Math.sin(p.yaw) * 0.55, 0.7, p.z - Math.cos(p.yaw) * 0.55, p.yaw);
   bb.build(scene);
 }
+// ?propsdbg: fila de utilería al sur del edificio para revisar escala y orientación (frente hacia +z)
+if (location.search.includes('propsdbg')) { const { PROPS, propInstances } = await import('./assets.js'); PROPS.forEach((n, i) => propInstances(scene, n, [[-30 + i * 4, 0, 31, 0, 1]])); }
 // equipo intruso del escenario 3 (oculto)
 W.rogue = (() => {
   const g = new THREE.Group(); g.position.set(40.6, 0, -8.1);
@@ -232,7 +235,7 @@ function tick(dt) {
   fx.sparks.update(dt); fx.mist.update(dt); fx.smoke.update(dt); fx.markers.update(dt); fx.shields.update(dt); fx.flashes.update(dt);
   beacons.update(dt);
   detailT -= dt;
-  if (detailT <= 0) { detailT = 0.3; const P = S.player, far = P.y > 8 ? 0 : 34; for (const d of detail) d.o.visible = Math.hypot(P.x - d.p.x, P.z - d.p.z) < far; }
+  if (detailT <= 0) { detailT = 0.3; const P = S.player, far = P.y > 8 ? 0 : 28; for (const d of detail) d.o.visible = Math.hypot(P.x - d.p.x, P.z - d.p.z) < far; for (const m of propMeshes) m.visible = P.y < 8; }
   // personas: animación solo cerca; muy lejos (> 62 m desde el mirador, > 45 m en piso) no se dibujan
   const farP = S.player.y > 8 ? 56 : 45;
   for (const w of staff) { const dd = Math.hypot(S.player.x - w.root.position.x, S.player.z - w.root.position.z); w.root.visible = dd < farP; if (dd < 40) w.update(dt, S.t, S.alarm && !w.seated ? 'alarm' : w._mode); }

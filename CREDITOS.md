@@ -12,6 +12,7 @@ Los recursos se optimizaron para Meta Quest 3 (mallas simplificadas, compresión
 | Texturas de concreto y panel metálico | Explanada exterior y equipos | Poly Haven – https://polyhaven.com/textures | CC0 |
 | HDRI `empty_warehouse_01` | Iluminación y reflejos | Poly Haven – https://polyhaven.com/a/empty_warehouse_01 | CC0 |
 | Estantería, carro, cajas, señal de piso mojado, cámara | Utilería | Poly Haven – https://polyhaven.com/models | CC0 |
+| Silla de ruedas (`wheelchair_01`), plantas (`anthurium_botany_01`, `calathea_orbifolia_01`), extintor (`korean_fire_extinguisher_01`), reloj (`wall_clock`), sillón (`modern_arm_chair_01`), sofá (`sofa_02`), microscopio (`industrial_microscope`), escritorio (`metal_office_desk`), cámara (`security_camera_02`), laptop (`classic_laptop`) | Utilería del hospital (`assets/models/props/`) | Poly Haven – https://polyhaven.com/models | CC0 |
 | Perfiles y modelos de controles (Touch Plus de Quest 3, Touch Plus v2, Touch v3, genérico) | Controles en VR | WebXR Input Profiles – https://github.com/immersive-web/webxr-input-profiles | MIT |
 | Motor 3D | Todo el entorno | three.js 0.170 – https://threejs.org | MIT |
 | Narración (voz "Angelica", español mexicano, modelo Eleven v4) | Narradora de los 6 escenarios | ElevenLabs – https://elevenlabs.io (cuenta del autor) | Términos de ElevenLabs |

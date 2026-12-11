@@ -246,6 +246,7 @@ export class HUD {
     if (near(Sc.biomed, 20)) drawApp(Sc.biomed, 'Ingeniería biomédica · Inventario', [['Bombas de infusión', '48'], ['Monitores de signos', '36'], ['Firmware pendiente', '11'], ['USB detectada', this.mode.biomed === 'alert' ? 'Actualizacion_fabricante' : '—', this.mode.biomed === 'alert' ? '#b00020' : '#222']], { color: '#7d6ba8', alert: this.mode.biomed === 'alert' ? 'Proceso desconocido conectando a la red de dispositivos' : null });
     if (near(Sc.pacs, 20)) drawPACS(Sc.pacs);
     if (near(Sc.ia, 22)) drawIA(Sc.ia);
+    if (Sc.tvUrg && near(Sc.tvUrg, 22)) drawApp(Sc.tvUrg, 'NovaGen · Sala de espera de Urgencias', [['Turno en atención', r || S.divert ? '—' : 'U-27'], ['Tiempo estimado de espera', S.divert ? 'Sin servicio' : r ? 'Indeterminado' : '35 min', S.divert || r ? '#b00020' : '#222'], ['Triage', S.down.has('urg') ? 'En papel' : 'Digital']], { color: '#b3121f', alert: S.divert ? 'Urgencias en desvío: acuda a otro hospital' : null });
   }
   update(dt) {
     this.timer -= dt;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { B, SITE, CORR, R, ROOMS, PLATFORM, ZONES, TUBE_Y } from './config.js';
 import { Batcher, G, M, CanvasPanel, makeSign, emissiveMat, FONT, roundRect } from './util.js';
 import { S } from './state.js';
-import { A, pbr, machine } from './assets.js';
+import { A, pbr, machine, propInstances } from './assets.js';
 import { mats, chair, keyboard, monitor, officeScreens, rackTexture } from './interiors.js';
 import * as E from './equipment.js';
 
@@ -189,6 +189,7 @@ export function buildWorld(scene) {
   for (let x = -58; x <= 58; x += 14) W.beaconPos.push(new THREE.Vector3(x, CH - 0.15, 0));
 
   sb.build(root);
+  buildProps(W, root);
   return W;
 }
 
@@ -222,6 +223,8 @@ function buildUrgencias(W, sb, root, { wallX, wallZ, e, im }) {
   // sala de espera
   for (const z of [-5.4, -7.2, -9.0]) E.waitingChairs(sb, 36, z, 8, Math.PI, z === -7.2 ? e.seatOr : e.seat);
   W.people.push({ outfit: 'visitor', x: 34.13, z: -7.2, yaw: Math.PI, seated: true }, { outfit: 'patient', x: 37.85, z: -5.4, yaw: Math.PI, seated: true }, { outfit: 'visitor', x: 35.37, z: -9.0, yaw: Math.PI, seated: true, variant: 1 });
+  const tvU = panelAt(root, 768, 432, 1.6, 36, 2.3, -11.55, 0); W.screens.tvUrg = tvU;
+  frameFor(sb, im.bezel, 36, 2.3, -11.55, 0, 1.6, 0.9); sb.box(0.06, 0.4, 0.06, e.steel, 36, 3.0, -11.62);
   W.nodes.guest = new THREE.Vector3(33, 2.95, -8);
   sb.box(0.3, 0.05, 0.3, e.white, 33, 3.17, -8); // AP Wi-Fi de invitados
   // cubículos de triage con cortinas (pared norte)
@@ -304,7 +307,14 @@ function buildHabitaciones(W, sb, root, { wallX, wallZ, e, plaster }) {
     const bz0 = N ? rowN.z1 - 3.2 : rowS.z0, bz1 = N ? rowN.z1 : rowS.z0 + 3.2;
     sb.box(2.6, CH, 0.12, plaster, rx + w - 1.3, CH / 2, N ? bz0 : bz1); sb.box(0.12, CH, 3.2, plaster, rx + w - 2.6, CH / 2, (bz0 + bz1) / 2);
     // sillón y buró
-    sb.box(0.8, 0.45, 0.8, e.seat, rx + 2.0, 0.225, bz + (N ? 1.2 : -1.2)); sb.box(0.8, 0.5, 0.15, e.seat, rx + 2.0, 0.7, bz + (N ? 0.85 : -0.85));
+    (W.dyn.armchairs = W.dyn.armchairs || []).push([rx + 2.0, 0, bz + (N ? 1.4 : -1.4), Math.PI / 2]);
+    // cabecera: riel con tomas de oxígeno, aire y vacío, luz de cabecera
+    const hz = N ? rowN.z0 + 0.1 : rowS.z1 - 0.1;
+    sb.box(2.4, 0.22, 0.08, e.off, bx, 1.45, hz); sb.box(2.4, 0.03, 0.09, e.lampLight, bx, 1.6, hz);
+    for (const [dx, c] of [[-0.5, e.green], [-0.3, e.white], [0.3, e.yellow], [0.5, e.dark]]) sb.box(0.06, 0.06, 0.03, c, bx + dx, 1.42, hz + (N ? 0.05 : -0.05));
+    // TV en la pared opuesta y closet
+    sb.box(1.0, 0.6, 0.05, e.black, bx, 2.05, N ? rowN.z1 - 0.1 : rowS.z0 + 0.1); sb.box(0.94, 0.54, 0.01, e.screenDark, bx, 2.05, N ? rowN.z1 - 0.13 : rowS.z0 + 0.13);
+    sb.box(0.55, 2.1, 1.2, e.wood, rx + 0.38, 1.05, N ? 7.2 : 18.8);
     sb.box(0.5, 0.75, 0.45, e.wood, bx + 0.95, 0.375, bz + (N ? -0.6 : 0.6));
     // ventana interior (luz) y número de cuarto
     const p = new CanvasPanel(256, 192, 0.42);
@@ -353,20 +363,21 @@ function buildQuirofano(W, sb, root, { wallX, wallZ, glassX, e }) {
 
 // ================= HUB: ingeniería biomédica, elevadores, AGV (x -12..4) =================
 function buildHub(W, sb, root, { e, im }) {
-  E.labBench ? E.labBench(sb, -11, -6, 21.5, 0.8, true) : null;
+  W.dyn.biomedDesk = [-8.5, 0, 21.5, 0];
+  sb.box(4.0, 0.03, 0.4, e.bench, -8.5, 1.55, 22.85); for (const x of [-10.4, -6.6]) sb.box(0.03, 0.7, 0.03, e.steel, x, 1.25, 22.9);
   const bm = new CanvasPanel(512, 320, 0.52);
-  monitor(sb, root, -8.5, 0.88, 21.4, 0, bm.mat, 0.52, 0.32);
+  monitor(sb, root, -8.5, 0.79, 21.35, 0, bm.mat, 0.52, 0.32);
   W.screens.biomed = bm; W.nodes.biomed = new THREE.Vector3(-8.5, 1.3, 21.4);
   chair(sb, -8.5, 0, 22.6, Math.PI);
   W.people.push({ outfit: 'maint', x: -8.5, z: 22.6, yaw: Math.PI, seated: true });
   // equipos en mantenimiento (bombas y monitores)
-  for (const x of [-10.5, -7]) { sb.box(0.18, 0.24, 0.14, e.off, x, 1.02, 21.3); sb.box(0.12, 0.08, 0.01, e.screenDark, x, 1.06, 21.38); }
+  for (const x of [-9.8, -7.3]) { sb.box(0.18, 0.24, 0.14, e.off, x, 0.91, 21.3); sb.box(0.12, 0.08, 0.01, e.screenDark, x, 0.95, 21.38); }
   const t = makeSign(['INGENIERÍA BIOMÉDICA'], 2.6, { w: 1024, h: 160, bg: '#7d6ba8', sizes: [80] }); t.position.set(-8.5, 2.6, 22.95); t.rotation.y = Math.PI; root.add(t);
   // elevadores (fachada)
   for (const x of [-6, -2]) { sb.box(1.4, 2.2, 0.05, e.steel, x, 1.1, 27.8); sb.box(1.6, 0.1, 0.08, trimMat(), x, 2.25, 27.8); }
   const el = makeSign(['ELEVADORES'], 2.0, { w: 1024, h: 160, bg: '#37474f', sizes: [90] }); el.position.set(-4, 2.75, 27.85); el.rotation.y = Math.PI; root.add(el);
   // sillas de ruedas y camillas en espera
-  for (let i = 0; i < 3; i++) { const x = 1.5 - i * 0.9; sb.box(0.6, 0.06, 0.6, e.dark, x, 0.5, 25.5); sb.box(0.6, 0.6, 0.06, e.dark, x, 0.8, 25.8); sb.add(G.cyl, e.tire, x - 0.3, 0.32, 25.5, 0, 0, Math.PI / 2, 0.3, 0.03, 0.3); sb.add(G.cyl, e.tire, x + 0.3, 0.32, 25.5, 0, 0, Math.PI / 2, 0.3, 0.03, 0.3); }
+  W.dyn.wheelchairs = [[1.5, 0, 25.6, 0], [0.5, 0, 25.6, 0], [-0.5, 0, 25.6, 0]];
 }
 let _trim; const trimMat = () => _trim || (_trim = new THREE.MeshStandardMaterial({ color: 0x6d7f8f, metalness: 0.4, roughness: 0.5 }));
 
@@ -381,7 +392,7 @@ function buildLab(W, sb, root, { e, im }) {
   W.screens.analyzer = ls;
   // bancos con microscopios en el muro norte
   E.labBench(sb, -7, 12, -27.2, 0.8, true);
-  for (let x = -5; x < 12; x += 3) { sb.box(0.25, 0.08, 0.3, e.dark, x, 0.94, -27.2); sb.cyl(0.04, 0.35, e.dark, x, 1.15, -27.3); sb.box(0.1, 0.12, 0.25, e.white, x, 1.32, -27.15, 0, 0, 0); }
+  W.dyn.microscopes = []; for (let x = -5; x < 12; x += 3) W.dyn.microscopes.push([x, 0.9, -27.15, 0]);
   // estación de LIS con técnico sentado
   E.desk(sb, -5, -20, Math.PI / 2, 1.6, 0.8);
   const lis = new CanvasPanel(512, 320, 0.52);
@@ -429,6 +440,20 @@ function buildBio(W, sb, root, { wallX, wallZ, glassZ, e }) {
   const ds = makeSign(['ESCLUSA · Presión negativa'], 1.8, { w: 1024, h: 160, bg: '#f2a900', fg: '#111', sizes: [80] });
   ds.position.set(-48, 2.6, 7.92); ds.rotation.y = Math.PI; root.add(ds);
   for (let i = 0; i < 3; i++) sb.box(0.5, 0.8, 0.3, e.white, -63.5, 1.4, 3.5 + i * 0.7); // casilleros
+  // perchero con trajes de protección y respiradores (vestidor)
+  sb.box(2.4, 0.04, 0.04, e.chrome, -60.5, 1.9, 7.6);
+  for (let i = 0; i < 4; i++) { sb.box(0.5, 1.3, 0.25, e.white, -61.4 + i * 0.6, 1.2, 7.55); sb.box(0.22, 0.22, 0.2, e.blue, -61.4 + i * 0.6, 1.95, 7.5); }
+  // regadera y lavaojos de emergencia (verde) junto a la esclusa
+  sb.cyl(0.03, 2.4, e.green, -51.2, 1.2, 9.0); sb.cyl(0.18, 0.08, e.green, -51.2, 2.35, 9.35); sb.box(0.3, 0.05, 0.3, e.green, -51.2, 1.0, 9.3);
+  const ss = makeSign(['REGADERA DE EMERGENCIA'], 0.9, { w: 1024, h: 160, bg: '#2e9d6a', sizes: [80] }); ss.position.set(-51.2, 2.65, 8.1); ss.rotation.y = Math.PI; root.add(ss);
+  // dentro del BSL-3: centrífuga, congelador -80 °C, ventana de paso, tanques de CO2 y contenedores de residuos biológicos
+  sb.box(0.7, 0.45, 0.6, e.off, -53.5, 1.12, 16.0); sb.cyl(0.24, 0.05, e.steel, -53.5, 1.36, 16.0);
+  sb.box(0.9, 1.95, 0.85, e.white, -57.8, 0.98, 26.9); sb.box(0.7, 0.2, 0.02, e.screenDark, -57.8, 1.75, 26.46);
+  sb.box(0.7, 0.7, 0.5, e.steel, -62.7, 1.3, 12.6); sb.box(0.55, 0.55, 0.02, e.glass, -62.7, 1.3, 12.86);
+  for (const x of [-62.6, -62.2]) sb.cyl(0.11, 1.5, e.green, x, 0.75, 26.9);
+  for (const [x, z] of [[-60.8, 13.2], [-50.5, 26.8], [-46.4, 13.0]]) { sb.cyl(0.24, 0.6, e.red, x, 0.3, z); sb.cyl(0.25, 0.04, e.red, x, 0.62, z); }
+  // franjas de seguridad en el piso frente a la esclusa y el autoclave
+  sb.add(G.plane, M.hazard, -48, 0.016, 12.6, -Math.PI / 2, 0, 0, 1.6, 0.3, 1); sb.add(G.plane, M.hazard, -48.2, 0.016, 25.7, -Math.PI / 2, 0, 0, 1.6, 0.25, 1);
 }
 
 // ================= FARMACIA Y CADENA DE FRÍO (x -30..-8) =================
@@ -589,4 +614,28 @@ export function drawZoneSign(W, id) {
   while (fs > 26 && ctx.measureText(label).width > w - 80) { fs -= 2; ctx.font = `800 ${fs}px ${FONT}`; }
   ctx.fillText(label, w / 2, 238);
   p.update();
+}
+
+// ---------- Utilería con modelos (instanciada) ----------
+export function buildProps(W, root) {
+  const P = (n, l) => propInstances(root, n, l);
+  P('sillon', W.dyn.armchairs || []);
+  P('silla_ruedas', [...(W.dyn.wheelchairs || []), [56.8, 0, -26.6, -0.4], [61.8, 0, 3.0, Math.PI]]);
+  P('microscopio', [...(W.dyn.microscopes || []), [-50.5, 0.9, 16.0, Math.PI], [-54.5, 0.9, 16.0, Math.PI]]);
+  P('escritorio', [W.dyn.biomedDesk || [-8.5, 0, 21.5, 0]]);
+  P('sofa', [[43.1, 0, -6.1, -Math.PI / 2], [43.1, 0, -8.6, -Math.PI / 2]]);
+  // plantas en macetas (maceta procedural + planta escaneada de Poly Haven)
+  const pots = [[15.6, -3.3], [31.4, -3.3], [4.8, 3.4], [18.2, 27.2], [-50.7, -3.0], [62.8, -1.6], [-39.6, 3.4], [62.8, 1.6], [-11.3, 3.4], [13.4, 3.4], [-30.6, -2.9], [44.5, -3.2]];
+  const pb = new Batcher(), potMat = new THREE.MeshStandardMaterial({ color: 0xf1f1ee, roughness: 0.5 }), soil = new THREE.MeshLambertMaterial({ color: 0x3b2a1e });
+  for (const [x, z] of pots) { pb.add(G.cyl, potMat, x, 0.25, z, 0, 0, 0, 0.3, 0.5, 0.3); pb.add(G.cyl, soil, x, 0.5, z, 0, 0, 0, 0.27, 0.01, 0.27); }
+  pb.build(root);
+  P('planta', pots.filter((_, i) => i % 2 === 0).map(([x, z], i) => [x, 0.48, z, i * 1.3, 1.6]));
+  P('planta2', pots.filter((_, i) => i % 2 === 1).map(([x, z], i) => [x, 0.48, z, i * 0.9, 1.8]));
+  const ext = [], alm = [];
+  for (const x of [-45, -15, 15, 45]) { ext.push([x, 0, -1.78, 0]); alm.push([x + 0.45, 1.45, -1.92, 0]); }
+  for (const x of [-30, 0.5, 30, 58]) { ext.push([x, 0, 1.78, Math.PI]); alm.push([x - 0.45, 1.45, 1.92, Math.PI]); }
+  ext.push([-49.6, 0, -27.6, 0], [-29.6, 0, -27.6, 0], [13.6, 0, -27.6, 0], [-63.6, 0, 4.8, Math.PI / 2], [-42, 0, 27.6, Math.PI]);
+  P('extintor', ext);
+  P('reloj', [[14.09, 2.55, -6, Math.PI / 2], [-26, 2.45, 19.92, Math.PI], [-58, 2.6, -27.83, 0], [3, 2.6, -27.83, 0], [11.5, 3.0, 2.09, Math.PI], [-25, 2.6, -27.83, 0]]);
+  P('camara', [[-30, 2.9, -1.93, 0], [0, 2.9, -1.93, 0], [30, 2.9, -1.93, 0], [63.83, 2.9, -20, -Math.PI / 2], [-29.93, 2.9, -10, Math.PI / 2], [-49.93, 2.9, -20, Math.PI / 2], [-40.07, 2.9, 20, -Math.PI / 2]]);
 }
